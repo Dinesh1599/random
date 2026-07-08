@@ -1,0 +1,41 @@
+pipeline: Claims
+final_table: main_Claims_gold.final_claims_output
+extracts:
+- label: Claims01
+  path: data/CLAIMS/Claims01.parquet
+  expected_columns_from_fields: true
+fields_from_contract:
+  path: ../dbt_project/macros/claims_delivery_contract.sql
+  style: set_fields
+column_checks:
+  AARP_MEM_FLG:
+  - rule: allowed_values
+    values:
+    - Y
+    - N
+    - '0'
+    - '1'
+    name: AARP_MEM_FLG_has_valid_domain
+    details: AARP_MEM_FLG must be one of Y, N, 0, 1 when populated.
+  PAY_PLAN_AGREE_SIGNED_FLG:
+  - rule: allowed_values
+    values:
+    - Y
+    - N
+    - '0'
+    - '1'
+    name: PAY_PLAN_AGREE_SIGNED_FLG_has_valid_domain
+    details: PAY_PLAN_AGREE_SIGNED_FLG must be one of Y, N, 0, 1 when populated.
+unique_key:
+  columns:
+  - CLM_PK
+  - POL_PK
+  - CLM_UNIT_PK
+  - INSD_VEH_UNIT_PK
+  - CLM_RSV_PK
+  - CLM_ROLE_PK
+  - ADV_SUBRO_PK
+  mode: report
+  name: duplicate_delivery_key_groups_detected
+  details: Duplicate groups are reported for review but do not fail GX2 because the Claims SAS job does not sort,
+    dedupe, or define a unique delivery key.

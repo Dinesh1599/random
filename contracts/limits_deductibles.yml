@@ -1,0 +1,133 @@
+pipeline: LimitsDeductibles
+final_table: main_LimitsDeductibles_gold.final_limits_deductibles_output
+extracts:
+- label: LimitsDeductibles
+  path: data/LimitsDeductibles/LimitsDeductibles.parquet
+  expected_columns_from_fields: true
+  prepend_columns:
+  - POL_STATE_EFF_DT
+fields:
+- name: POL_PK
+  width: 11
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+- name: VEH_UNIT_PK
+  width: 11
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+- name: BI_LIMIT
+  width: 50
+  alignment: left
+- name: BIPD_LIMIT
+  width: 50
+  alignment: left
+- name: OBI_LIMIT
+  width: 50
+  alignment: left
+- name: PD_LIMIT
+  width: 50
+  alignment: left
+- name: RR_LIMIT
+  width: 50
+  alignment: left
+- name: TL_LIMIT
+  width: 50
+  alignment: left
+- name: UN_LIMIT
+  width: 50
+  alignment: left
+- name: UM_LIMIT
+  width: 50
+  alignment: left
+- name: UMBI_LIMIT
+  width: 50
+  alignment: left
+- name: UMPD_LIMIT
+  width: 50
+  alignment: left
+- name: UMBIPD_LIMIT
+  width: 50
+  alignment: left
+- name: UMUIM_LIMIT
+  width: 50
+  alignment: left
+- name: MP_LIMIT
+  width: 50
+  alignment: left
+- name: PIP_LIMIT
+  width: 50
+  alignment: left
+- name: PIP_OPTION
+  width: 50
+  alignment: left
+- name: MED_ONLY
+  width: 1
+  alignment: left
+  checks:
+  - rule: exact_length
+    length: 1
+    name: MED_ONLY_is_one_character
+    details: MED_ONLY must be one character when populated.
+  - rule: allowed_values
+    values:
+    - Y
+    - N
+    name: MED_ONLY_has_valid_domain
+    details: MED_ONLY must be Y or N when populated.
+- name: COLL_DED
+  width: 50
+  alignment: left
+- name: COMP_DED
+  width: 50
+  alignment: left
+- name: PIP_DED
+  width: 50
+  alignment: left
+- name: EXTRA_PIP_DED
+  width: 50
+  alignment: left
+- name: LCLL_DED
+  width: 50
+  alignment: left
+- name: CMSN_UNIT_DED
+  width: 50
+  alignment: left
+- name: TORT_LIMIT
+  width: 50
+  alignment: left
+- name: MB_LIMIT
+  width: 50
+  alignment: left
+- name: CFPB_LIMIT
+  width: 50
+  alignment: left
+- name: UM_DED
+  width: 50
+  alignment: left
+- name: UIM_DED
+  width: 50
+  alignment: left
+- name: ACC_FORG_FLG
+  width: 1
+  alignment: left
+  checks:
+  - rule: exact_length
+    length: 1
+    name: ACC_FORG_FLG_is_one_character
+    details: ACC_FORG_FLG must be one character when populated.
+  - rule: allowed_values
+    values:
+    - Y
+    - N
+    name: ACC_FORG_FLG_has_valid_domain
+    details: ACC_FORG_FLG must be Y or N when populated.
+unique_key:
+  columns:
+  - POL_PK
+  - VEH_UNIT_PK
+  name: delivery_key_duplicates_detected
+  details: POL_PK and VEH_UNIT_PK duplicate groups are detected here; the SAS job does not deduplicate them.

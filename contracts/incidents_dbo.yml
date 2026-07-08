@@ -1,0 +1,102 @@
+pipeline: IncidentsDBO
+final_table: main_IncidentsDBO_gold.final_incidents_dbo_output
+extracts:
+- label: IncidentsPrimeMA
+  result_prefix: incidentsprimema
+  path: data/IncidentsDBO/IncidentsPrimeMA.parquet
+  expected_columns:
+  - POL_PK
+  - INSD_PTY_PK
+  - IncidentYear
+  - CSC
+  - PRACDriver
+  - IncidentCount
+- label: IncidentsPrimeNHCT
+  result_prefix: incidentsprimenhct
+  path: data/IncidentsDBO/IncidentsPrimeNHCT.parquet
+  expected_columns:
+  - POL_PK
+  - INSD_PTY_PK
+  - IncidentYear
+  - CSC
+  - PRACDriver
+  - IncidentCount
+- label: IncidentsPrimeNJ
+  result_prefix: incidentsprimenj
+  path: data/IncidentsDBO/IncidentsPrimeNJ.parquet
+  expected_columns:
+  - POL_PK
+  - INSD_PTY_PK
+  - IncidentYear
+  - CSC
+  - PRACDriver
+  - IncidentCount
+- label: IncidentsPrimePA
+  result_prefix: incidentsprimepa
+  path: data/IncidentsDBO/IncidentsPrimePA.parquet
+  expected_columns:
+  - POL_PK
+  - INSD_PTY_PK
+  - IncidentYear
+  - CSC
+  - PRACDriver
+  - IncidentCount
+- label: IncidentsLegacyNJHP
+  result_prefix: incidentslegacynjhp
+  path: data/IncidentsDBO/IncidentsLegacyNJHP.parquet
+  expected_columns:
+  - POL_PK
+  - INSD_PTY_PK
+  - IncidentYear
+  - CSC
+  - PRACDriver
+  - IncidentCount
+fields:
+- name: POL_PK
+  width: 11
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+- name: INSD_PTY_PK
+  width: 11
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+- name: IncidentYear
+  width: 11
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+- name: CSC
+  width: 10
+  alignment: left
+  required: true
+- name: PRACDriver
+  width: 1
+  alignment: left
+  required: true
+  checks:
+  - rule: allowed_values
+    values:
+    - Y
+    - N
+    name: PRACDriver_has_valid_domain
+    details: PRACDriver must be one of Y or N.
+- name: IncidentCount
+  width: 11
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+unique_key:
+  columns:
+  - POL_PK
+  - INSD_PTY_PK
+  - IncidentYear
+  - CSC
+  - PRACDriver
+  name: delivery_key_is_unique
+  details: POL_PK, INSD_PTY_PK, IncidentYear, CSC, PRACDriver should identify one delivery row.

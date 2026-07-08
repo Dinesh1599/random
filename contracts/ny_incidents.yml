@@ -1,0 +1,194 @@
+pipeline: NYIncidents
+final_table: main_NYIncidents_gold.final_ny_incidents_output
+extracts:
+- label: IncidentsPrimeNY
+  path: data/NYIncidents/IncidentsPrimeNY.parquet
+  expected_columns:
+  - POL_PK
+  - PRCSG_GRP_CD
+  - CORP_CD
+  - CO_CD
+  - PROD_CD
+  - INCDT_PK
+  - INSD_PTY_PK
+  - VEH_UNIT_PK
+  - INCDT_TYP_CD
+  - INCDT_TYP_DESC
+  - INCDT_DT
+  - INCDT_SEQ
+  - DATA_DT
+  - SVC_CODE
+  - STATE_VLTN_CD
+  - INCDT_RPT_SRC
+fields:
+- name: POL_PK
+  width: 11
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+- name: INCDT_PK
+  width: 11
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+- name: INSD_PTY_PK
+  width: 11
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+- name: VEH_UNIT_PK
+  width: 11
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+- name: PRCSG_GRP_CD
+  width: 10
+  alignment: left
+- name: CORP_CD
+  width: 10
+  alignment: left
+- name: CO_CD
+  width: 10
+  alignment: left
+- name: PROD_CD
+  width: 10
+  alignment: left
+- name: INCDT_TYP_CD
+  width: 10
+  alignment: left
+- name: INCDT_TYP_DESC
+  width: 170
+  alignment: left
+- name: INCDT_DT
+  width: 10
+  alignment: left
+  checks:
+  - rule: date
+- name: INCDT_SEQ
+  width: 11
+  alignment: right
+  checks:
+  - rule: integer
+- name: DATA_DT
+  width: 10
+  alignment: left
+  checks:
+  - rule: date
+- name: CT_CSC
+  width: 5
+  alignment: left
+  checks:
+  - rule: allowed_values
+    values:
+    - ALCH
+    - EQUP
+    - IGNR
+    - MJV
+    - MNV1
+    - MNV2
+    - MNVF
+    - PRKG
+    - SPD1
+    - SPD2
+    - SPD3
+    - SUBA
+    - UNKN
+    name: CT_CSC_has_valid_domain
+    details: CT_CSC must be blank or a known CSC dictionary code.
+- name: NJ_CSC
+  width: 5
+  alignment: left
+  checks:
+  - rule: allowed_values
+    values:
+    - ALCH
+    - EQUP
+    - IGNR
+    - MJV
+    - MNV1
+    - MNV2
+    - MNVF
+    - PRKG
+    - SPD1
+    - SPD2
+    - SPD3
+    - SUBA
+    - UNKN
+    name: NJ_CSC_has_valid_domain
+    details: NJ_CSC must be blank or a known CSC dictionary code.
+- name: PA_CSC
+  width: 5
+  alignment: left
+  checks:
+  - rule: allowed_values
+    values:
+    - ALCH
+    - EQUP
+    - IGNR
+    - MJV
+    - MNV1
+    - MNV2
+    - MNVF
+    - PRKG
+    - SPD1
+    - SPD2
+    - SPD3
+    - SUBA
+    - UNKN
+    name: PA_CSC_has_valid_domain
+    details: PA_CSC must be blank or a known CSC dictionary code.
+- name: NY_CSC
+  width: 5
+  alignment: left
+  checks:
+  - rule: allowed_values
+    values:
+    - ALCH
+    - EQUP
+    - IGNR
+    - MJV
+    - MNV1
+    - MNV2
+    - MNVF
+    - PRKG
+    - SPD1
+    - SPD2
+    - SPD3
+    - SUBA
+    - UNKN
+    name: NY_CSC_has_valid_domain
+    details: NY_CSC must be blank or a known CSC dictionary code.
+- name: NH_CSC
+  width: 5
+  alignment: left
+  checks:
+  - rule: allowed_values
+    values:
+    - ALCH
+    - EQUP
+    - IGNR
+    - MJV
+    - MNV1
+    - MNV2
+    - MNVF
+    - PRKG
+    - SPD1
+    - SPD2
+    - SPD3
+    - SUBA
+    - UNKN
+    name: NH_CSC_has_valid_domain
+    details: NH_CSC must be blank or a known CSC dictionary code.
+unique_key:
+  columns:
+  - POL_PK
+  - INSD_PTY_PK
+  - VEH_UNIT_PK
+  - INCDT_PK
+  name: duplicate_delivery_keys_are_detected
+  details: Duplicate POL_PK, INSD_PTY_PK, VEH_UNIT_PK, and INCDT_PK groups are rejected because the SAS NYIncidents
+    script enforces PROC SORT NODUPKEY on that BY key.

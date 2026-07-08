@@ -1,0 +1,298 @@
+pipeline: CLUE_to_CSC
+final_table: main_CLUE_to_CSC_gold.final_clue_to_csc_output
+extracts:
+- label: PaidLossByCovFromCLUE
+  path: data/CLUE-to-CSC/PaidLossByCovFromCLUE.parquet
+  expected_columns:
+  - POL_PK
+  - POL_NUM
+  - POL_SEQ_NUM
+  - PRCSG_GRP_CD
+  - CORP_CD
+  - CO_CD
+  - PROD_CD
+  - INCDT_PK
+  - INSD_PTY_PK
+  - VEH_UNIT_PK
+  - INCDT_TYP_CD
+  - INCDT_DT
+  - INCDT_SEQ
+  - DATA_DT
+  - LOSS_DATE
+  - AT_FAULT_CODE
+  - CSC_CODE
+  - CLAIM_STATUS_CO
+  - CLAIM_STATUS_PI
+  - CLAIM_STATUS_MP
+  - CLAIM_STATUS_ME
+  - COVERAGE_AMT_BI
+  - COVERAGE_AMT_CO
+  - COVERAGE_AMT_CP
+  - COVERAGE_AMT_GL
+  - COVERAGE_AMT_ME
+  - COVERAGE_AMT_MP
+  - COVERAGE_AMT_OT
+  - COVERAGE_AMT_PD
+  - COVERAGE_AMT_PI
+  - COVERAGE_AMT_RR
+  - COVERAGE_AMT_SL
+  - COVERAGE_AMT_TL
+  - COVERAGE_AMT_UM
+  - COVERAGE_AMT_UN
+fields:
+- name: POL_PK
+  width: 11
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+    name: POL_PK_is_numeric
+    details: POL_PK must be numeric for the fixed-width delivery contract.
+- name: POL_NUM
+  width: 25
+  alignment: left
+  required: true
+- name: INCDT_PK
+  width: 11
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+    name: INCDT_PK_is_numeric
+    details: INCDT_PK must be numeric for the fixed-width delivery contract.
+- name: INSD_PTY_PK
+  width: 11
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+    name: INSD_PTY_PK_is_numeric
+    details: INSD_PTY_PK must be numeric for the fixed-width delivery contract.
+- name: VEH_UNIT_PK
+  width: 11
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+    name: VEH_UNIT_PK_is_numeric
+    details: VEH_UNIT_PK must be numeric for the fixed-width delivery contract.
+- name: POL_SEQ_NUM
+  width: 6
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+    name: POL_SEQ_NUM_is_numeric
+    details: POL_SEQ_NUM must be numeric for the fixed-width delivery contract.
+- name: PRCSG_GRP_CD
+  width: 10
+  alignment: left
+  required: true
+- name: CORP_CD
+  width: 10
+  alignment: left
+  required: true
+- name: CO_CD
+  width: 10
+  alignment: left
+  required: true
+- name: PROD_CD
+  width: 10
+  alignment: left
+  required: true
+- name: INCDT_TYP_CD
+  width: 10
+  alignment: left
+  required: true
+- name: INCDT_DT
+  width: 10
+  alignment: left
+  required: true
+  checks:
+  - rule: date
+    name: INCDT_DT_is_yyyy_mm_dd
+    details: INCDT_DT must parse as YYYY-MM-DD.
+- name: INCDT_SEQ
+  width: 11
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+    name: INCDT_SEQ_is_numeric
+    details: INCDT_SEQ must be numeric for the fixed-width delivery contract.
+- name: DATA_DT
+  width: 10
+  alignment: left
+  required: true
+  checks:
+  - rule: date
+    name: DATA_DT_is_yyyy_mm_dd
+    details: DATA_DT must parse as YYYY-MM-DD.
+- name: LOSS_DATE
+  width: 10
+  alignment: left
+  required: true
+  checks:
+  - rule: date
+    name: LOSS_DATE_is_yyyy_mm_dd
+    details: LOSS_DATE must parse as YYYY-MM-DD.
+- name: PI_IND
+  width: 1
+  alignment: left
+  required: true
+  checks:
+  - rule: allowed_values
+    values:
+    - Y
+    - N
+    name: PI_IND_is_y_or_n
+    details: PI_IND must be Y or N.
+- name: PI_CLAIM_IND
+  width: 1
+  alignment: left
+  required: true
+  checks:
+  - rule: allowed_values
+    values:
+    - Y
+    - N
+    name: PI_CLAIM_IND_is_y_or_n
+    details: PI_CLAIM_IND must be Y or N.
+- name: CT_CSC
+  width: 5
+  alignment: left
+  checks:
+  - rule: allowed_values
+    values:
+    - AFA
+    - THRA
+    - AFA0
+    - NAFA
+    - THRN
+    - NAF0
+    - COMP
+    - THRC
+    - COMP0
+    - PCL1
+    - PCL2
+    name: CT_CSC_is_known_csc_code
+    details: CT_CSC must be one of the embedded CSC delivery codes.
+- name: NJ_CSC
+  width: 5
+  alignment: left
+  checks:
+  - rule: allowed_values
+    values:
+    - AFA
+    - THRA
+    - AFA0
+    - NAFA
+    - THRN
+    - NAF0
+    - COMP
+    - THRC
+    - COMP0
+    name: NJ_CSC_is_known_csc_code
+    details: NJ_CSC must be one of the embedded CSC delivery codes.
+- name: PA_CSC
+  width: 5
+  alignment: left
+  checks:
+  - rule: allowed_values
+    values:
+    - AFA
+    - THRA
+    - AFA0
+    - NAFA
+    - THRN
+    - NAF0
+    - COMP
+    - THRC
+    - COMP0
+    name: PA_CSC_is_known_csc_code
+    details: PA_CSC must be one of the embedded CSC delivery codes.
+- name: NY_CSC
+  width: 5
+  alignment: left
+  checks:
+  - rule: allowed_values
+    values:
+    - AFA
+    - THRA
+    - AFA0
+    - NAFA
+    - THRN
+    - NAF0
+    - COMP
+    - THRC
+    - COMP0
+    name: NY_CSC_is_known_csc_code
+    details: NY_CSC must be one of the embedded CSC delivery codes.
+- name: NH_CSC
+  width: 5
+  alignment: left
+  checks:
+  - rule: allowed_values
+    values:
+    - AFA
+    - THRA
+    - AFA0
+    - NAFA
+    - THRN
+    - NAF0
+    - COMP
+    - THRC
+    - COMP0
+    - PCL1
+    - PCL2
+    name: NH_CSC_is_known_csc_code
+    details: NH_CSC must be one of the embedded CSC delivery codes.
+- name: MA_CSC
+  width: 5
+  alignment: left
+  checks:
+  - rule: allowed_values
+    values:
+    - AFA
+    - THRA
+    - AFA0
+    - NAFA
+    - THRN
+    - NAF0
+    - COMP
+    - THRC
+    - COMP0
+    name: MA_CSC_is_known_csc_code
+    details: MA_CSC must be one of the embedded CSC delivery codes.
+fixed_width_order:
+- POL_PK
+- POL_NUM
+- INCDT_PK
+- INSD_PTY_PK
+- VEH_UNIT_PK
+- POL_SEQ_NUM
+- PRCSG_GRP_CD
+- CORP_CD
+- CO_CD
+- PROD_CD
+- INCDT_TYP_CD
+- INCDT_DT
+- INCDT_SEQ
+- DATA_DT
+- LOSS_DATE
+- PI_IND
+- PI_CLAIM_IND
+- CT_CSC
+- NJ_CSC
+- PA_CSC
+- NY_CSC
+- NH_CSC
+- MA_CSC
+unique_key:
+  columns:
+  - POL_PK
+  - INSD_PTY_PK
+  - VEH_UNIT_PK
+  - INCDT_PK
+  name: delivery_key_is_unique
+  details: POL_PK, INSD_PTY_PK, VEH_UNIT_PK, and INCDT_PK should identify one delivery row.

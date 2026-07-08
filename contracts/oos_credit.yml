@@ -1,0 +1,206 @@
+pipeline: OOS_CREDIT
+final_table: main_OOS_CREDIT_gold.final_cross_state_credit_output
+extracts:
+- label: vwEnterpriseDataSet
+  path: data/OOS_CREDIT/vwEnterpriseDataSet.parquet
+  expected_columns:
+  - POL_NUM
+  - POL_PK
+  - VEH_UNIT_PK
+  - INSD_PTY_PK
+  - DRVR_SEQ_NUM
+  - POL_STATE_EFF_DT
+  - ORGL_POL_EFF_DT
+  - PMRY_NAMD_INSD_FLG_2
+  - STATE_CD
+  - PROD_CD
+  - POL_STAT
+  - DriverStatus
+  - NAM_FST
+  - NAM_MDL
+  - NAM_LST
+  - NAM_SFX
+  - BRTH_DT
+  - DRVR_LIC_STATE
+  - HSE_NUM
+  - ADDRESS1
+  - ADDRESS2
+  - ADDRESS3
+  - ADDRESS4
+  - CITY
+  - STATE
+  - PSTL_CD
+  - ZIPCODE_5
+fields:
+- name: POL_NUM
+  width: 25
+  alignment: left
+  required: true
+- name: POL_PK
+  width: 11
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+- name: VEH_UNIT_PK
+  width: 11
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+- name: INSD_PTY_PK
+  width: 11
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+- name: DRVR_SEQ_NUM
+  width: 6
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+- name: POL_STATE_EFF_DT
+  width: 10
+  alignment: left
+  required: true
+  checks:
+  - rule: date
+- name: POL_STATE_EFF_DT1
+  width: 8
+  alignment: left
+  required: true
+  checks:
+  - rule: compact_date
+- name: pol_state_eff_yr
+  width: 8
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+- name: STATE_CD
+  width: 2
+  alignment: left
+  required: true
+  checks:
+  - rule: custom
+    key: state_cd_domain_failures
+    name: STATE_CD_is_valid_non_ma_state_code
+    details: STATE_CD must be a 2-character code and cannot be MA.
+    predicate: nullif(trim(cast("STATE_CD" as varchar)), '') is not null and (length(trim(cast("STATE_CD" as varchar)))
+      <> 2 or trim(cast("STATE_CD" as varchar)) = 'MA')
+- name: PROD_CD
+  width: 10
+  alignment: left
+  required: true
+- name: POL_STAT
+  width: 10
+  alignment: left
+  required: true
+  checks:
+  - rule: excluded_values
+    values:
+    - CANCEL
+    name: POL_STAT_excludes_cancel
+    details: POL_STAT cannot be CANCEL in the final delivery.
+- name: PMRY_NAMD_INSD_FLG_2
+  width: 1
+  alignment: left
+  required: true
+  checks:
+  - rule: equals
+    value: Y
+    name: PMRY_NAMD_INSD_FLG_2_is_y
+    details: PMRY_NAMD_INSD_FLG_2 must be Y.
+- name: DriverStatus
+  width: 15
+  alignment: left
+- name: NAM_FST
+  width: 40
+  alignment: left
+  required: true
+- name: NAM_MDL
+  width: 40
+  alignment: left
+- name: NAM_LST
+  width: 40
+  alignment: left
+  required: true
+- name: NAM_SFX
+  width: 40
+  alignment: left
+- name: BRTH_DT
+  width: 10
+  alignment: left
+  required: true
+  checks:
+  - rule: date
+- name: BRTH_DT1
+  width: 8
+  alignment: left
+  required: true
+  checks:
+  - rule: compact_date
+- name: DRVR_LIC_STATE
+  width: 2
+  alignment: left
+  checks:
+  - rule: exact_length
+    length: 2
+    name: DRVR_LIC_STATE_is_state_code_when_populated
+    details: DRVR_LIC_STATE must be 2 characters when populated.
+- name: address
+  width: 170
+  alignment: left
+  required: true
+- name: CITY
+  width: 40
+  alignment: left
+  required: true
+- name: STATE
+  width: 2
+  alignment: left
+  required: true
+  checks:
+  - rule: exact_length
+    length: 2
+    name: STATE_is_state_code
+    details: STATE must be a 2-character mailing state code.
+- name: ZIPCODE_5
+  width: 5
+  alignment: left
+  required: true
+  checks:
+  - rule: zipcode5
+    name: ZIPCODE_5_is_five_digits
+    details: ZIPCODE_5 must be five digits.
+- name: PSTL_CD
+  width: 11
+  alignment: left
+- name: archive_type
+  width: 1
+  alignment: left
+  required: true
+  checks:
+  - rule: equals
+    value: X
+    name: archive_type_is_x
+    details: archive_type must be X.
+- name: archive
+  width: 7
+  alignment: left
+  required: true
+  checks:
+  - rule: regex
+    pattern: ^Dec[0-9]{4}$
+    name: archive_is_dec_year
+    details: archive must match DecYYYY.
+unique_key:
+  columns:
+  - POL_NUM
+  - POL_PK
+  - VEH_UNIT_PK
+  - INSD_PTY_PK
+  - DRVR_SEQ_NUM
+  name: delivery_key_is_unique
+  details: POL_NUM, POL_PK, VEH_UNIT_PK, INSD_PTY_PK, and DRVR_SEQ_NUM should identify one OOS credit delivery row.

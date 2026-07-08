@@ -1,0 +1,82 @@
+pipeline: Carfax_VHR_ADAS
+final_table: main_Carfax_VHR_ADAS_gold.final_vhr_adas_output
+extracts:
+- label: data4vhradas
+  path: data/CARFAX/data4vhradas.parquet
+  expected_columns:
+  - POL_NUM
+  - POL_PK
+  - POL_STATE_EFF_DT
+  - VEH_UNIT_PK
+  - CUR_TERM_EFF_DT
+  - VIN
+  - STATE_CD
+  - CO_CD
+  - POL_STAT
+  - MODEL_YR
+fields:
+- name: VIN
+  width: 30
+  required: true
+  checks:
+  - rule: exact_length
+    length: 17
+    name: VIN_is_17_characters
+    details: VIN values must be 17 characters.
+- name: Model_Number
+  width: 4
+  required: true
+  checks:
+  - rule: allowed_values
+    values:
+    - B2
+    - Test
+    name: Model_Number_is_known
+    details: Model_Number must be B2 or Test.
+- name: Recently_Purchased
+  width: 3
+  required: true
+  checks:
+  - rule: allowed_values
+    values:
+    - N/A
+    name: Recently_Purchased_is_na
+    details: Recently_Purchased is expected to be N/A for this feed.
+- name: Date
+  width: 10
+  required: true
+  checks:
+  - rule: date_strptime
+    format: '%m/%d/%Y'
+    length: 10
+    name: Date_is_mm_dd_yyyy
+    details: Date must parse as MM/DD/YYYY.
+- name: Reference_Number
+  width: 11
+  required: true
+  checks:
+  - rule: integer
+    name: Reference_Number_is_numeric
+    details: Reference_Number must be numeric for the fixed-width delivery contract.
+- name: Location
+  width: 2
+  required: true
+  checks:
+  - rule: exact_length
+    length: 2
+    name: Location_is_state_code
+    details: Location must be a 2-character state code.
+fixed_width_order:
+- Reference_Number
+- VIN
+- Model_Number
+- Recently_Purchased
+- Date
+- Location
+unique_key:
+  columns:
+  - VIN
+  - Reference_Number
+  - Date
+  name: send_key_is_unique
+  details: VIN, Reference_Number, and Date should identify one delivery row.

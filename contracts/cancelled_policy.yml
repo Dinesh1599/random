@@ -1,0 +1,22 @@
+pipeline: CancelledPolicy
+final_table: main_CancelledPolicy_gold.final_cancelled_policy_output
+extracts:
+- label: vwEnterpriseDataSet
+  path: data/CANCELLED_POLICY/vwEnterpriseDataSet.parquet
+  expected_columns:
+  - POL_NUM
+  - ROW_XPTN_DT
+fields:
+- name: POL_NUM
+  width: 25
+  required: true
+- name: ROW_XPTN_DT
+  width: 10
+  required: true
+  checks:
+  - rule: date
+    name: ROW_XPTN_DT_is_yyyy_mm_dd
+    details: ROW_XPTN_DT must parse as YYYY-MM-DD.
+fixed_width_order:
+- POL_NUM
+- ROW_XPTN_DT

@@ -1,0 +1,72 @@
+pipeline: Policy
+final_table: main_Policy_gold.final_policy_after2017_output
+extracts:
+- label: policy
+  result_prefix: policy_extract
+  path: data/POLICY/policy.parquet
+  expected_columns_from_fields: true
+  except_columns:
+  - HO_POL_FORM
+  extra_columns: report
+  order_check: false
+  forbidden_columns:
+    columns:
+    - HO_POL_FORM
+    - FINCL_RESP_TIER
+    mode: report
+    details: HO_POL_FORM from policy and FINCL_RESP_TIER are intentionally excluded from the final delivery logic.
+- label: PolicyHome
+  result_prefix: policy_home_extract
+  path: data/POLICY/PolicyHome.parquet
+  expected_columns:
+  - POL_PK
+  - POL_NUM
+  - HO_POL_FORM
+  - POL_STATE_EFF_DT
+fields_from_contract:
+  path: ../dbt_project/macros/policy_delivery_contract.sql
+  style: macro_return
+  macro: policy_delivery_fields
+column_checks:
+  STATE_CD:
+  - rule: allowed_values
+    values:
+    - CT
+    - MA
+    - NH
+    - NJ
+    - NY
+    - PA
+    uppercase: true
+    name: STATE_CD_is_known_state
+    details: STATE_CD must be one of the Policy source states.
+  POL_STAT:
+  - rule: allowed_values
+    values:
+    - ACTIVE
+    - CANCEL
+    - EXPIRED
+    uppercase: true
+    name: POL_STAT_is_known_status
+    details: POL_STAT must be ACTIVE, CANCEL, or EXPIRED when populated.
+  RCD_ACTN_TYP:
+  - rule: allowed_values
+    values:
+    - A
+    - C
+    - E
+    uppercase: true
+    name: RCD_ACTN_TYP_is_known_action
+    details: RCD_ACTN_TYP must be A, C, or E when populated.
+  POL_STATE_EFF_DT:
+  - rule: min_date
+    value: '2017-01-01'
+    name: POL_STATE_EFF_DT_is_2017_or_later
+    details: The final table must keep the fixed SAS 2017+ cutoff.
+unique_key:
+  columns:
+  - POL_PK
+  mode: report
+  name: duplicate_delivery_key_groups_reported
+  details: 'Informational only: SAS uses exact-row distinct, not PROC SORT NODUPKEY, so duplicate POL_PK groups
+    are reported without blocking export.'

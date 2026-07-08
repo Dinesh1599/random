@@ -1,0 +1,158 @@
+pipeline: DHI
+final_table: main_DHI_gold.final_dhi_output
+extracts:
+- label: vwEnterpriseDataSet
+  path: data/DHI/vwEnterpriseDataSet.parquet
+  expected_columns:
+  - POL_NUM
+  - DRVR_SEQ_NUM
+  - CUR_TERM_EFF_DT
+  - POL_STATE_EFF_DT
+  - STATE_CD
+  - PROD_CD
+  - CO_CD
+  - POL_STAT
+  - DriverStatus
+  - NAM_FST
+  - NAM_MDL
+  - NAM_LST
+  - NAM_SFX
+  - BRTH_DT
+  - ADDRESS1
+  - ADDRESS2
+  - ADDRESS3
+  - ADDRESS4
+  - HSE_NUM
+  - CITY
+  - STATE
+  - ZIPCODE_5
+  - PSTL_CD
+fields:
+- name: POL_NUM
+  width: 25
+  alignment: left
+  required: true
+- name: DRVR_SEQ_NUM
+  width: 6
+  alignment: right
+  required: true
+  checks:
+  - rule: unsigned_integer
+- name: LOOKBACK_END_DT
+  width: 10
+  alignment: left
+  required: true
+  checks:
+  - rule: date
+  - rule: min_date
+    value: '2022-01-01'
+    name: LOOKBACK_END_DT_respects_fixed_cutoff
+    details: LOOKBACK_END_DT must be on or after the fixed SAS cutoff date 2022-01-01.
+- name: LOOKBACK_YEARS
+  width: 3
+  alignment: right
+  required: true
+  checks:
+  - rule: unsigned_integer
+  - rule: equals
+    value: '7'
+    name: LOOKBACK_YEARS_is_7
+    details: LOOKBACK_YEARS must be the SAS fixed value 7.
+- name: STATE_CD
+  width: 2
+  alignment: left
+  required: true
+  checks:
+  - rule: state_code
+  - rule: excluded_values
+    values:
+    - MA
+    name: STATE_CD_excludes_MA
+    details: STATE_CD must not be MA because the SAS DHI filter excludes it.
+- name: PROD_CD
+  width: 10
+  alignment: left
+  required: true
+- name: POL_STAT
+  width: 10
+  alignment: left
+  required: true
+  checks:
+  - rule: allowed_values
+    values:
+    - ACTIVE
+    - EXPIRED
+    name: POL_STAT_has_valid_domain
+    details: POL_STAT must be ACTIVE or EXPIRED after SAS excludes CANCEL.
+- name: DriverStatus
+  width: 15
+  alignment: left
+  checks:
+  - rule: allowed_values
+    values:
+    - Rated
+    - Deferred_1
+    - Deferred_2
+    - Not a Driver
+    name: DriverStatus_has_valid_domain
+    details: DriverStatus must match a known populated DHI source status; blanks are allowed because SAS includes
+      missing not-rated statuses.
+- name: NAM_FST
+  width: 40
+  alignment: left
+- name: NAM_MDL
+  width: 40
+  alignment: left
+- name: NAM_LST
+  width: 40
+  alignment: left
+- name: NAM_SFX
+  width: 40
+  alignment: left
+- name: BRTH_DT
+  width: 10
+  alignment: left
+  checks:
+  - rule: date
+- name: BRTH_DT1
+  width: 8
+  alignment: left
+  checks:
+  - rule: compact_date
+- name: ADDRESS
+  width: 170
+  alignment: left
+- name: CITY
+  width: 40
+  alignment: left
+- name: STATE
+  width: 2
+  alignment: left
+  required: true
+  checks:
+  - rule: state_code
+- name: ZIPCODE_5
+  width: 5
+  alignment: left
+  required: true
+  checks:
+  - rule: zipcode5
+- name: PSTL_CD
+  width: 11
+  alignment: left
+custom_checks:
+- key: birth_date_derivation_failures
+  name: BRTH_DT1_matches_BRTH_DT
+  details: BRTH_DT1 must equal BRTH_DT with hyphens removed when both fields are populated.
+  requires_columns:
+  - BRTH_DT
+  - BRTH_DT1
+  predicate: nullif(trim(cast("BRTH_DT" as varchar)), '') is not null and nullif(trim(cast("BRTH_DT1" as varchar)),
+    '') is not null and replace(trim(cast("BRTH_DT" as varchar)), '-', '') <> trim(cast("BRTH_DT1" as varchar))
+unique_key:
+  columns:
+  - POL_NUM
+  - DRVR_SEQ_NUM
+  name: delivery_key_is_unique
+  details: POL_NUM and DRVR_SEQ_NUM must identify one DHI delivery row because SAS enforces this with PROC SORT
+    NODUPKEY.

@@ -1,0 +1,79 @@
+pipeline: CustDir
+final_table: main_CustDir_gold.final_custdir_output
+extracts:
+- label: CustomerDirectory02
+  path: data/CustDir/CustomerDirectory02.parquet
+  expected_columns_from_fields: true
+  forbidden_columns:
+    columns:
+    - UCID
+    - CALLING_PTY
+    mode: block
+    details: UCID and CALLING_PTY are removed by the SAS job and must not reach the extract.
+fields:
+- name: POLICY_NUMBER
+  width: 25
+  alignment: left
+  required: true
+- name: YYYYMM
+  width: 10
+  alignment: left
+  required: true
+  checks:
+  - rule: yyyymm
+- name: AVG_RINGTIME
+  width: 14
+  alignment: right
+  required: true
+  checks:
+  - rule: decimal
+    places: 4
+  - &id001
+    rule: non_negative
+- name: AVG_TALKTIME
+  width: 14
+  alignment: right
+  required: true
+  checks:
+  - rule: decimal
+    places: 4
+  - *id001
+- name: AVG_QUEUETIME
+  width: 14
+  alignment: right
+  required: true
+  checks:
+  - rule: decimal
+    places: 4
+  - *id001
+- name: NUMBER_OF_CALLS
+  width: 11
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+  - *id001
+- name: CALLER_TYPE_NM
+  width: 100
+  alignment: left
+- name: CALLER_CAT_NM
+  width: 100
+  alignment: left
+- name: CALL_REASON_NM
+  width: 100
+  alignment: left
+- name: CALL_OUTCOME_NM
+  width: 100
+  alignment: left
+unique_key:
+  columns:
+  - POLICY_NUMBER
+  - YYYYMM
+  - CALLER_TYPE_NM
+  - CALLER_CAT_NM
+  - CALL_REASON_NM
+  - CALL_OUTCOME_NM
+  mode: report
+  name: duplicate_delivery_key_groups_reported
+  details: 'Informational only: SAS does not dedupe CustDir, so duplicate delivery-key groups are reported without
+    blocking export.'

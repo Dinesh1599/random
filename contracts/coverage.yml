@@ -1,0 +1,67 @@
+pipeline: Coverage
+final_table: main_Coverage_gold.final_coverage_output
+extracts:
+- label: Coverage
+  path: data/COVERAGE/Coverage.parquet
+  expected_columns_from_fields: true
+fields:
+- name: POL_PK
+  width: 11
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+- name: VEH_UNIT_PK
+  width: 11
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+- name: CVG_CD
+  width: 15
+  alignment: left
+  required: true
+  checks:
+  - rule: allowed_values
+    values:
+    - UMUIM
+    - EXTRA_PIP
+    - OBEL
+    - BI_TNC
+    - BI_TNCEX
+    - COLL_TNC
+    - COLL_TNCEX
+    - COMP_TNC
+    - COMP_TNCEX
+    - PD_TNC
+    - PD_TNCEX
+    - PIP_TNC
+    - PIP_TNCEX
+    - TNC_CVG
+    name: CVG_CD_has_valid_domain
+    details: CVG_CD must be one of the SAS-selected Coverage codes.
+- name: LMT_1_DESC
+  width: 50
+  alignment: left
+- name: DDCTBL_1_DESC
+  width: 50
+  alignment: left
+- name: FULL_TERM_PRMM_TOTAL
+  width: 11
+  alignment: right
+  checks:
+  - rule: decimal
+    places: 2
+- name: WRTN_PRMM_TOTAL
+  width: 11
+  alignment: right
+  checks:
+  - rule: decimal
+    places: 2
+unique_key:
+  columns:
+  - POL_PK
+  - VEH_UNIT_PK
+  - CVG_CD
+  name: delivery_key_is_unique
+  details: POL_PK, VEH_UNIT_PK, and CVG_CD should identify one Coverage delivery row.

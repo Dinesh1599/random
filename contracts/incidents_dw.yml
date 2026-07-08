@@ -1,0 +1,319 @@
+pipeline: IncidentsDW
+final_table: main_IncidentsDW_gold.final_dw_incidents_output
+extracts:
+- label: Incidents
+  path: data/IncidentsDW/Incidents.parquet
+  expected_columns:
+  - POL_PK
+  - POL_NUM
+  - INSD_PTY_PK
+  - INCDT_PK
+  - VEH_UNIT_PK
+  - POL_SEQ_NUM
+  - POL_STATE_EFF_DT
+  - CUR_TERM_EFF_DT
+  - PRIME2_ORGL_EFF_DT
+  - ALTRNT_ORGL_EFF_DT
+  - PRCSG_GRP_CD
+  - CORP_CD
+  - CO_CD
+  - PROD_CD
+  - INCDT_TYP_CD
+  - INCDT_TYP_DESC
+  - INCDT_DT
+  - INCDT_PSTG_DT
+  - VIO_PSTG_DT
+  - INCDT_STAT
+  - INCDT_STAT_DESC
+  - MERIT_MNTHS
+  - CSC_CODE
+  - INCDT_STAT_OVRD
+  - INCDT_SEQ
+  - DATA_DT
+  - ORGL_POL_EFF_DT
+  - ACC_FLG
+  - INC_CHARGE_DT
+  - Month_Ago
+  - Exp_Period
+  - ACDT_VLTN_DESC
+  - ENHANCED_VLTN_CD
+  - STATE_CD
+  - PRIME_LEGACY
+  - SVC_CODE
+  - INCDT_RPT_SRC
+fields:
+- name: POL_PK
+  width: 11
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+- name: POL_NUM
+  width: 25
+  alignment: left
+  required: true
+- name: INSD_PTY_PK
+  width: 11
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+- name: INCDT_PK
+  width: 11
+  alignment: right
+  required: true
+  checks:
+  - rule: integer
+- name: VEH_UNIT_PK
+  width: 11
+  alignment: right
+  checks:
+  - rule: integer
+- name: POL_SEQ_NUM
+  width: 6
+  alignment: right
+  checks:
+  - rule: integer
+- name: POL_STATE_EFF_DT
+  width: 10
+  alignment: left
+  checks:
+  - rule: date
+- name: CUR_TERM_EFF_DT
+  width: 10
+  alignment: left
+  checks:
+  - rule: date
+- name: PRIME2_ORGL_EFF_DT
+  width: 10
+  alignment: left
+  checks:
+  - rule: date
+- name: ALTRNT_ORGL_EFF_DT
+  width: 10
+  alignment: left
+  checks:
+  - rule: date
+- name: PRCSG_GRP_CD
+  width: 10
+  alignment: left
+- name: CORP_CD
+  width: 10
+  alignment: left
+- name: CO_CD
+  width: 10
+  alignment: left
+  required: true
+- name: PROD_CD
+  width: 10
+  alignment: left
+  required: true
+- name: INCDT_TYP_CD
+  width: 10
+  alignment: left
+- name: INCDT_TYP_DESC
+  width: 100
+  alignment: left
+- name: INCDT_DT
+  width: 10
+  alignment: left
+  checks:
+  - rule: date
+- name: INCDT_PSTG_DT
+  width: 10
+  alignment: left
+  checks:
+  - rule: date
+- name: VIO_PSTG_DT
+  width: 10
+  alignment: left
+  checks:
+  - rule: date
+- name: INCDT_STAT
+  width: 10
+  alignment: left
+- name: INCDT_STAT_DESC
+  width: 100
+  alignment: left
+- name: MERIT_MNTHS
+  width: 6
+  alignment: right
+  checks:
+  - rule: integer
+- name: CSC_CODE
+  width: 10
+  alignment: left
+- name: INCDT_STAT_OVRD
+  width: 10
+  alignment: left
+- name: INCDT_SEQ
+  width: 11
+  alignment: right
+  checks:
+  - rule: integer
+- name: DATA_DT
+  width: 10
+  alignment: left
+  checks:
+  - rule: date
+- name: ORGL_POL_EFF_DT
+  width: 10
+  alignment: left
+  checks:
+  - rule: date
+- name: ACC_FLG
+  width: 1
+  alignment: left
+  checks:
+  - rule: allowed_values
+    values:
+    - Y
+    - N
+    name: ACC_FLG_has_valid_domain
+    details: ACC_FLG must be blank or one of Y, N.
+- name: INC_CHARGE_DT
+  width: 10
+  alignment: left
+  checks:
+  - rule: date
+- name: Month_Ago
+  width: 11
+  alignment: right
+  checks:
+  - rule: decimal
+    places: 6
+- name: Exp_Period
+  width: 10
+  alignment: left
+- name: ACDT_VLTN_DESC
+  width: 100
+  alignment: left
+- name: ENHANCED_VLTN_CD
+  width: 20
+  alignment: left
+- name: REMAP_FLG
+  width: 1
+  alignment: left
+  checks:
+  - rule: allowed_values
+    values:
+    - Y
+    - N
+    name: REMAP_FLG_has_valid_domain
+    details: REMAP_FLG must be blank or one of Y, N.
+- name: CSC_CT
+  width: 5
+  alignment: left
+  checks:
+  - rule: allowed_values
+    values:
+    - SAME
+    - IGNR
+    - UNKN
+    - MNV1
+    - MNV2
+    - MNVF
+    - MJV
+    - ALCH
+    - SUBA
+    - SPD1
+    - SPD2
+    - SPD3
+    - EQUP
+    - PRKG
+    name: CSC_CT_has_valid_domain
+    details: CSC_CT must be blank or a known CSC remap code.
+- name: CSC_NH
+  width: 5
+  alignment: left
+  checks:
+  - rule: allowed_values
+    values:
+    - SAME
+    - IGNR
+    - UNKN
+    - MNV1
+    - MNV2
+    - MNVF
+    - MJV
+    - ALCH
+    - SUBA
+    - SPD1
+    - SPD2
+    - SPD3
+    - EQUP
+    - PRKG
+    name: CSC_NH_has_valid_domain
+    details: CSC_NH must be blank or a known CSC remap code.
+- name: CSC_NJ
+  width: 5
+  alignment: left
+  checks:
+  - rule: allowed_values
+    values:
+    - SAME
+    - IGNR
+    - UNKN
+    - MNV1
+    - MNV2
+    - MNVF
+    - MJV
+    - ALCH
+    - SUBA
+    - SPD1
+    - SPD2
+    - SPD3
+    - EQUP
+    - PRKG
+    name: CSC_NJ_has_valid_domain
+    details: CSC_NJ must be blank or a known CSC remap code.
+- name: CSC_NY
+  width: 5
+  alignment: left
+  checks:
+  - rule: allowed_values
+    values:
+    - SAME
+    - IGNR
+    - UNKN
+    - MNV1
+    - MNV2
+    - MNVF
+    - MJV
+    - ALCH
+    - SUBA
+    - SPD1
+    - SPD2
+    - SPD3
+    - EQUP
+    - PRKG
+    name: CSC_NY_has_valid_domain
+    details: CSC_NY must be blank or a known CSC remap code.
+- name: CSC_PA
+  width: 5
+  alignment: left
+  checks:
+  - rule: allowed_values
+    values:
+    - SAME
+    - IGNR
+    - UNKN
+    - MNV1
+    - MNV2
+    - MNVF
+    - MJV
+    - ALCH
+    - SUBA
+    - SPD1
+    - SPD2
+    - SPD3
+    - EQUP
+    - PRKG
+    name: CSC_PA_has_valid_domain
+    details: CSC_PA must be blank or a known CSC remap code.
+unique_key:
+  columns:
+  - INCDT_PK
+  name: duplicate_delivery_keys_are_detected
+  details: Duplicate INCDT_PK groups are detected before export; the dbt model only applies SAS-equivalent NODUPKEY
+    logic to the remapped prime segments.

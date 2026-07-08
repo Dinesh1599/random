@@ -1,0 +1,46 @@
+pipeline: ECPR
+final_table: main_ECPR_gold.final_ecpr_output
+extracts:
+- label: ECPR01
+  path: data/ECPR/ECPR01.parquet
+  expected_columns_from_fields: true
+fields:
+- name: POL_NUM
+  width: 25
+  alignment: left
+  required: true
+- name: OCCUPATION
+  width: 100
+  alignment: left
+- name: DATE_HIRED
+  width: 15
+  alignment: right
+  checks:
+  - rule: numeric
+    name: DATE_HIRED_is_numeric
+    details: DATE_HIRED must be numeric because the SAS input spec marks it as Num.
+- name: COLLECTION_AMOUNT
+  width: 15
+  alignment: right
+  checks:
+  - rule: numeric
+    name: COLLECTION_AMOUNT_is_numeric
+    details: COLLECTION_AMOUNT must be numeric because the SAS input spec marks it as Num.
+- name: COLLECTION_BALANCE
+  width: 15
+  alignment: right
+  checks:
+  - rule: numeric
+    name: COLLECTION_BALANCE_is_numeric
+    details: COLLECTION_BALANCE must be numeric because the SAS input spec marks it as Num.
+unique_key:
+  columns:
+  - POL_NUM
+  - OCCUPATION
+  - DATE_HIRED
+  - COLLECTION_AMOUNT
+  - COLLECTION_BALANCE
+  mode: report
+  name: duplicate_delivery_key_groups_reported
+  details: 'Informational only: SAS does not enforce ECPR dedupe, so duplicate delivery-key groups are reported
+    without blocking export.'
