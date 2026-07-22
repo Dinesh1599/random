@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Pipeline, Built Like LEGO — Sections & Pit Stops</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F2F4F7; --ink:#0E1B2C; --muted:#4A5A6E;
+  --navy:#1D3A6B; --navy-deep:#12294E;
+  --pass:#177C53; --pass-bg:#E4F2EB;
+  --warn:#B07A1E; --warn-bg:#F7EDD8;
+  --legacy:#A15B2E; --legacy-bg:#F4EBE2;
+  --bad:#A33A2E; --bad-bg:#F8E1DC;
+  --gold:#B98A2B; --gold-bg:#F6EBD2;
+  --silver:#7A8AA0; --silver-bg:#E9EDF3;
+  --line:#C9D3DF; --panel:#FFFFFF;
+  --term:#0E1B2C; --term-ink:#D9E3F0;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --sans:'Public Sans',system-ui,sans-serif;
+  --disp:'Archivo',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--sans);background:var(--paper);color:var(--ink);font-size:16px;line-height:1.5;overflow:hidden}
+::selection{background:var(--navy);color:#fff}
+button{font:inherit}
+
+/* ---------- chrome ---------- */
+.progress{position:fixed;top:0;left:0;height:3px;background:var(--navy);width:0;z-index:50;transition:width .25s ease}
+.footerbar{position:fixed;bottom:0;left:0;right:0;z-index:40;display:flex;align-items:center;justify-content:space-between;padding:10px 24px;font-family:var(--mono);font-size:12px;color:var(--muted);background:linear-gradient(to top,var(--paper) 60%,transparent);pointer-events:none}
+.footerbar .crumb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}
+.footerbar .nav{display:flex;align-items:center;gap:12px;pointer-events:auto}
+.navbtn{font-family:var(--mono);font-size:13px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer}
+.navbtn:hover{border-color:var(--navy);color:var(--navy)}
+.navbtn:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.counter{min-width:56px;text-align:center}
+
+/* ---------- slides ---------- */
+.slide{display:none}
+.slide.active{display:flex;position:fixed;inset:0;overflow-y:auto;padding:50px 58px 76px;animation:fadein .35s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.slide.active{animation:none}.progress{transition:none}}
+.inner{margin:auto;width:100%;max-width:1190px}
+
+.eyebrow{font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--navy);margin-bottom:14px}
+.eyebrow .dim{color:var(--muted)}
+h1{font-family:var(--disp);font-weight:800;font-size:clamp(38px,5.4vw,66px);line-height:1.04;letter-spacing:-.015em}
+h2{font-family:var(--disp);font-weight:700;font-size:clamp(25px,3.1vw,37px);line-height:1.1;letter-spacing:-.01em;margin-bottom:16px}
+h3{font-family:var(--disp);font-weight:700;font-size:17px;margin-bottom:6px}
+.lead{font-size:clamp(16px,1.7vw,19.5px);color:var(--muted);max-width:64ch}
+p{max-width:72ch}
+.small{font-size:13.5px;color:var(--muted)}
+strong{font-weight:600}
+.mono{font-family:var(--mono)}
+.toolname{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.03em}
+code{font-family:var(--mono);font-size:.88em;background:#E6EBF1;border-radius:4px;padding:1px 5px}
+.term{background:var(--term);color:var(--term-ink);font-family:var(--mono);font-size:12.5px;line-height:1.7;border-radius:10px;padding:14px 18px;overflow-x:auto;white-space:pre}
+.term .g{color:#7BD8AC}.term .y{color:#EFD07A}.term .c{color:#7B8DA6}
+
+/* ---------- layout ---------- */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.card.pass{border-color:var(--pass);background:var(--pass-bg)}
+ul.tight{list-style:none;margin-top:8px}
+ul.tight li{padding-left:18px;position:relative;margin-bottom:8px;font-size:14.5px}
+ul.tight li::before{content:'';position:absolute;left:2px;top:.55em;width:7px;height:2px;background:var(--navy)}
+.note{border-left:3px solid var(--warn);background:var(--warn-bg);border-radius:0 8px 8px 0;padding:10px 14px;font-size:13.5px;margin-top:14px}
+.note.green{border-color:var(--pass);background:var(--pass-bg)}
+.mt8{margin-top:8px}.mt14{margin-top:14px}.mt20{margin-top:20px}.mt28{margin-top:28px}
+.grid-2r{display:grid;gap:16px}
+
+/* ---------- icons ---------- */
+.ic{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic.big{width:34px;height:34px}
+
+/* ---------- buttons ---------- */
+.btn{font-family:var(--mono);font-size:12.5px;font-weight:500;border:1px solid var(--navy);color:var(--navy);background:#fff;border-radius:8px;padding:8px 16px;cursor:pointer}
+.btn:hover{background:var(--navy);color:#fff}
+.btn:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.btn.green{border-color:var(--pass);color:var(--pass);background:var(--pass-bg)}
+.btn.green:hover{background:var(--pass);color:#fff}
+.btn.rust{border-color:var(--legacy);color:var(--legacy);background:var(--legacy-bg)}
+.btn.rust:hover{background:var(--legacy);color:#fff}
+.btn[disabled]{opacity:.45;cursor:default}
+.click-hint{font-family:var(--mono);font-size:11.5px;color:var(--navy);margin-top:12px}
+
+/* ---------- the section/pit-stop line ---------- */
+.lineflow{display:flex;align-items:stretch;justify-content:center;gap:0;flex-wrap:wrap}
+.sec{
+  background:var(--panel);border:1.5px solid var(--navy);border-radius:14px;
+  padding:14px 16px;text-align:center;min-width:170px;max-width:230px;position:relative;
+  cursor:pointer;transition:transform .12s ease,box-shadow .12s ease;
+}
+.sec:hover{transform:translateY(-2px);box-shadow:0 5px 16px rgba(14,27,44,.13)}
+.sec:focus-visible,.pit:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.sec .no{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.12em;display:block}
+.sec .t{font-family:var(--disp);font-weight:700;font-size:16px;display:block;margin-top:2px}
+.sec .s{display:block;font-size:11.5px;color:var(--muted);margin-top:4px}
+.sec .mini{display:flex;gap:4px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+.sec .mini span{font-family:var(--mono);font-size:9.5px;border:1px solid var(--line);border-radius:5px;padding:2px 6px;color:var(--muted)}
+.sec .mini span.g{border-color:var(--pass);color:var(--pass);background:var(--pass-bg)}
+.pit{
+  background:#E7EDF6;border:1.5px solid var(--navy);border-radius:50px;
+  padding:12px 14px;text-align:center;min-width:118px;align-self:center;position:relative;
+  cursor:pointer;transition:transform .12s ease,box-shadow .12s ease;
+}
+.pit:hover{transform:translateY(-2px);box-shadow:0 5px 16px rgba(14,27,44,.13)}
+.pit .ic{display:block;margin:0 auto 3px;color:var(--navy)}
+.pit .t{font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.08em;color:var(--navy);display:block}
+.pit .s{display:block;font-size:10.5px;color:var(--muted)}
+.linkarrow{font-size:18px;color:var(--muted);align-self:center;padding:0 8px;flex:none}
+.sel{box-shadow:0 0 0 2.5px var(--navy)}
+.broken{border-color:var(--bad) !important;background:var(--bad-bg) !important}
+.broken .t{color:var(--bad) !important}
+.broken::before{content:'\2717';position:absolute;top:-10px;right:-6px;width:22px;height:22px;background:var(--bad);color:#fff;border-radius:50%;font-size:13px;line-height:22px;font-weight:700;text-align:center}
+.safe{box-shadow:0 0 0 2.5px var(--pass)}
+.safe::before{content:'\2713';position:absolute;top:-10px;right:-6px;width:22px;height:22px;background:var(--pass);color:#fff;border-radius:50%;font-size:13px;line-height:22px;font-weight:700;text-align:center}
+.detailpanel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin-top:18px;min-height:92px;display:flex;gap:16px;align-items:flex-start}
+.detailpanel .ic{color:var(--navy);margin-top:2px}
+.detailpanel h3{font-size:15px;margin-bottom:3px}
+.detailpanel p{font-size:14px;color:var(--muted)}
+.jump{font-family:var(--mono);font-size:11.5px;color:var(--navy);background:none;border:none;cursor:pointer;padding:0;margin-top:6px;text-decoration:underline;text-underline-offset:3px}
+.jump:hover{color:var(--navy-deep)}
+.lineflow.minis{transform:scale(.92);transform-origin:left center;pointer-events:none;justify-content:flex-start}
+.lineflow.minis .sec,.lineflow.minis .pit{cursor:default}
+
+/* ---------- car ---------- */
+.carwrap{text-align:center}
+.car{width:100%;max-width:430px}
+.car path,.car rect,.car circle{fill:var(--paper);stroke:var(--navy);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round;transition:stroke .2s ease,fill .2s ease}
+.car .thin{stroke-width:1.5}
+.car .part{cursor:pointer}
+.car .part:hover rect,.car .part:hover circle,.car .part:hover path{stroke:var(--navy-deep);fill:#E9EEF5}
+.car .part.pbad rect,.car .part.pbad circle,.car .part.pbad path{stroke:var(--bad);fill:var(--bad-bg)}
+.car .part.pnew rect,.car .part.pnew circle,.car .part.pnew path{stroke:var(--pass);fill:var(--pass-bg)}
+.car .part:focus-visible{outline:2px solid var(--navy);outline-offset:3px}
+.carleg{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:10px;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.carcap{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 18px;margin-top:14px;font-size:14.5px;min-height:52px}
+
+/* ---------- tabs (extract modes) ---------- */
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabbtn{font-family:var(--mono);font-size:12px;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:8px;padding:7px 13px;cursor:pointer}
+.tabbtn:hover{border-color:var(--navy);color:var(--navy)}
+.tabbtn.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.tabbtn:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+
+/* ---------- scenes ---------- */
+.scene{display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
+.actor{background:var(--panel);border:1.5px solid var(--navy);border-radius:12px;padding:13px 15px;text-align:center;min-width:118px}
+.actor .ic{display:block;margin:0 auto 6px;color:var(--navy)}
+.actor .t{font-family:var(--disp);font-weight:700;font-size:13.5px;line-height:1.2}
+.actor .s{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.actor.ghost{border-style:dashed;border-color:var(--muted)}
+.actor.gate{border-color:var(--pass);background:var(--pass-bg)}
+.actor.gate .ic,.actor.gate .t{color:var(--pass)}
+.actor.pitmini{border-radius:50px;background:#E7EDF6}
+.arrow{font-size:18px;color:var(--muted);padding:0 10px;flex:none}
+.scene-cap{text-align:center;font-size:13.5px;color:var(--muted);margin-top:14px}
+
+/* ---------- medallion trays ---------- */
+.trays{display:grid;gap:10px}
+.tray{border-radius:10px;border:1.5px solid;padding:10px 14px;display:flex;gap:12px;align-items:center;cursor:pointer;transition:box-shadow .12s ease}
+.tray:hover{box-shadow:0 4px 12px rgba(14,27,44,.1)}
+.tray:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.tray .tt{font-family:var(--disp);font-weight:700;font-size:14px}
+.tray .ts{font-size:12px;color:var(--muted)}
+.tray.raw{border-color:var(--silver);background:var(--silver-bg)}
+.tray.slv{border-color:#9AA8BC;background:#F0F3F8}
+.tray.gld{border-color:var(--gold);background:var(--gold-bg)}
+.tray.sel{box-shadow:0 0 0 2.5px var(--navy)}
+
+/* ---------- contracts ---------- */
+.contractcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.contractcard .chead{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.contractcard .chead h3{margin:0;font-size:15px}
+.flipbtn{font-family:var(--mono);font-size:11px;border:1px solid var(--line);background:var(--paper);color:var(--navy);border-radius:6px;padding:4px 10px;cursor:pointer}
+.flipbtn:hover{border-color:var(--navy)}
+.contractcard .term{border-radius:0;min-height:265px}
+
+/* ---------- toolbox ---------- */
+.toolwrap{display:grid;grid-template-columns:280px 1fr;gap:16px;align-items:start}
+.toollist{display:grid;gap:7px}
+.toolbtn{display:flex;flex-direction:column;gap:1px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 13px;cursor:pointer}
+.toolbtn:hover{border-color:var(--navy)}
+.toolbtn.on{border-color:var(--navy);background:#EDF1F8;box-shadow:0 0 0 1.5px var(--navy)}
+.toolbtn:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.toolbtn .nm{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--navy)}
+.toolbtn .nick{font-size:12px;color:var(--muted)}
+.tooldetail{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:17px 20px;min-height:300px}
+.tooldetail h3{display:flex;align-items:center;gap:8px}
+.optchips{display:grid;gap:7px;margin-top:10px}
+.optchip{display:flex;gap:10px;align-items:baseline;font-size:12.5px;border:1px dashed var(--line);border-radius:8px;padding:6px 11px}
+.optchip .fl{font-family:var(--mono);font-size:11px;color:var(--navy);font-weight:600;white-space:nowrap}
+.optchip .ex{color:var(--muted)}
+
+/* ---------- plug-in outputs ---------- */
+.plugarea{display:flex;gap:26px;align-items:center;justify-content:center;flex-wrap:wrap}
+.plugcol{display:grid;gap:12px}
+.plug{
+  border:1.5px dashed var(--muted);border-radius:12px;background:#fff;opacity:.62;
+  padding:12px 15px;min-width:250px;cursor:pointer;position:relative;
+  transition:all .2s ease;display:flex;gap:11px;align-items:center;
+}
+.plug .ic{color:var(--muted)}
+.plug .t{font-family:var(--disp);font-weight:700;font-size:13.5px}
+.plug .s{display:block;font-size:11.5px;color:var(--muted)}
+.plug:hover{opacity:.85}
+.plug:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.plug.plugged{border-style:solid;border-color:var(--navy);opacity:1;transform:translateX(0)}
+.plug.plugged .ic{color:var(--navy)}
+.plug.plugged::before{content:'';position:absolute;left:-26px;top:50%;width:26px;height:2px;background:var(--navy)}
+.plug.plugged::after{content:'\2713 attached · its own DAG';font-family:var(--mono);font-size:9.5px;color:var(--pass);position:absolute;right:10px;top:6px}
+
+/* ---------- status / progress ---------- */
+.bigbar{height:26px;border-radius:13px;background:#E2E8F0;border:1px solid var(--line);overflow:hidden;position:relative}
+.bigbar .fill{height:100%;width:0;background:var(--pass);border-radius:13px;transition:width 1.1s cubic-bezier(.2,.7,.2,1)}
+.bigbar .lab{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;font-weight:600;color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.chip{font-family:var(--mono);font-size:11.5px;font-weight:500;padding:4px 9px;border-radius:6px;border:1px solid var(--line);background:var(--panel)}
+.chip.done{border-color:var(--pass);background:var(--pass-bg);color:var(--pass)}
+.chip.prog{border-color:var(--warn);background:var(--warn-bg);color:var(--warn)}
+.chip.mig{border-color:var(--legacy);background:var(--legacy-bg);color:var(--legacy)}
+.chip.todo{color:var(--muted)}
+
+/* ---------- AWS flip ---------- */
+.awsrow{display:grid;grid-template-columns:210px 1fr 40px 1fr;gap:10px;align-items:center;margin-bottom:10px}
+.awsrow .role{font-size:13px}
+.awsrow .role .r{font-family:var(--disp);font-weight:700;font-size:13.5px;display:block}
+.awsrow .role .rs{font-size:11.5px;color:var(--muted)}
+.cellv{background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:9px 13px;font-family:var(--mono);font-size:12px;transition:all .35s ease}
+.cellv .cs{display:block;font-family:var(--sans);font-size:11px;color:var(--muted)}
+.awsrow .mid{text-align:center;color:var(--muted);font-size:15px}
+.awsrow.now .cellv.today{border-color:var(--navy);box-shadow:0 0 0 1.5px var(--navy)}
+.awsrow.now .cellv.aws{opacity:.45}
+.awsrow.later .cellv.aws{border-color:var(--pass);box-shadow:0 0 0 1.5px var(--pass);opacity:1}
+.awsrow.later .cellv.today{opacity:.45}
+
+/* ---------- overview ---------- */
+.overview{position:fixed;inset:0;z-index:60;background:rgba(14,27,44,.55);display:none;align-items:center;justify-content:center;padding:28px}
+.overview.open{display:flex}
+.ovpanel{background:var(--paper);border-radius:14px;max-width:920px;width:100%;max-height:85vh;overflow:auto;padding:26px 28px}
+.ovgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.ovitem{display:flex;gap:12px;align-items:baseline;text-align:left;width:100%;border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px 13px;cursor:pointer;font-family:var(--sans);font-size:13.5px;color:var(--ink)}
+.ovitem:hover{border-color:var(--navy)}
+.ovitem:focus-visible{outline:2px solid var(--navy);outline-offset:1px}
+.ovitem.here{border-color:var(--navy);background:#EDF1F8}
+.ovitem .no{font-family:var(--mono);font-size:11px;color:var(--muted);flex:none;width:20px}
+.kbd-hint{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:26px}
+.kbd-hint kbd{border:1px solid var(--line);background:var(--panel);border-radius:5px;padding:1px 7px}
+
+@media (max-width:960px){
+  .slide.active{padding:34px 20px 80px}
+  .cols,.cols3,.toolwrap,.awsrow{grid-template-columns:1fr}
+  .awsrow .mid{transform:rotate(90deg)}
+  .lineflow{flex-direction:column;align-items:stretch}
+  .lineflow .sec,.lineflow .pit{max-width:none}
+  .linkarrow{transform:rotate(90deg);text-align:center;padding:6px 0;align-self:center}
+  .scene{flex-direction:column}
+  .arrow{transform:rotate(90deg);padding:8px 0}
+  .footerbar .crumb{display:none}
+  .ovgrid{grid-template-columns:1fr}
+  .lineflow.minis{transform:none}
+  .contractcard .term{min-height:0}
+}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 8l9-4.5L21 8v8.5L12 21l-9-4.5z"/><path d="M3 8l9 4.5L21 8M12 12.5V21"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2l8 3v6.5c0 4.8-3.4 8-8 9.5-4.6-1.5-8-4.7-8-9.5V5z"/><path d="M8.5 12l2.6 2.6 4.4-4.6"/></symbol>
+  <symbol id="i-pot" viewBox="0 0 24 24"><path d="M4 11h16v4a6 6 0 01-6 6h-4a6 6 0 01-6-6z"/><path d="M2 13h2M20 13h2M9.5 4c0 2-1.4 2-1.4 4M15.5 4c0 2 1.4 2 1.4 4"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4.5"/></symbol>
+  <symbol id="i-mag" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.2"/><path d="M15.2 15.2L21 21"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 21c0-4 3-6.5 7-6.5s7 2.5 7 6.5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v15.5H6.5A2.5 2.5 0 004 21z"/><path d="M4 18.5A2.5 2.5 0 016.5 16H20"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 8V3.5h10V8"/><rect x="4" y="8" width="16" height="8" rx="2"/><rect x="7" y="13" width="10" height="7.5"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5a4.5 4.5 0 01-.5-9A6 6 0 0118 9.7a4.2 4.2 0 01-.7 8.8z"/></symbol>
+  <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="10.5" rx="1.5"/><path d="M2 19.5h20"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4.5M9.5 13h.01M14.5 13h.01M9 16.5h6"/><circle cx="12" cy="3.5" r="1"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 105.3 5.3L13 18.6a2.1 2.1 0 01-3-3l6.8-6.8z"/><path d="M14.5 6.5L18 3l3 3-3.5 3.5"/></symbol>
+</svg>
+
+<!-- ============ 1 · TITLE ============ -->
+<section class="slide" data-footer="the pipeline process · sections + pit stops · lego mindset">
+  <div class="inner">
+    <div class="eyebrow">The pipeline, explained <span class="dim">· plain English</span></div>
+    <h1>One pipeline, built like LEGO</h1>
+    <p class="lead mt14">Every report travels the same road: <strong>three sections, two pit stops</strong>. Each section is its own independent machine. If a piece fails, we swap the piece — never the whole car.</p>
+
+    <div class="mt28">
+      <div class="lineflow minis" aria-hidden="true">
+        <div class="sec"><span class="no">SECTION 1</span><span class="t">Extract / Load</span></div>
+        <div class="linkarrow">&#10230;</div>
+        <div class="pit"><svg class="ic"><use href="#i-db"/></svg><span class="t">PIT STOP 1</span></div>
+        <div class="linkarrow">&#10230;</div>
+        <div class="sec"><span class="no">SECTION 2</span><span class="t">Transform</span></div>
+        <div class="linkarrow">&#10230;</div>
+        <div class="pit"><svg class="ic"><use href="#i-db"/></svg><span class="t">PIT STOP 2</span></div>
+        <div class="linkarrow">&#10230;</div>
+        <div class="sec"><span class="no">SECTION 3</span><span class="t">Scramble / Append</span></div>
+      </div>
+    </div>
+
+    <div class="kbd-hint mt28"><kbd>&larr;</kbd> <kbd>&rarr;</kbd> navigate &middot; <kbd>Esc</kbd> slide index &middot; almost everything ahead is clickable</div>
+  </div>
+</section>
+
+<!-- ============ 2 · SECTIONS & PIT STOPS ============ -->
+<section class="slide" data-footer="each section = its own DAG · each pit stop = the database every pipeline rests in">
+  <div class="inner">
+    <div class="eyebrow">The plan</div>
+    <h2>Three sections, two pit stops</h2>
+    <p class="small">Click any piece to see its job — then try breaking one to see why the pieces are separate.</p>
+
+    <div class="lineflow mt20" id="lineflow">
+      <div class="sec" data-el="0" role="button" tabindex="0">
+        <span class="no">SECTION 1 · OWN DAG</span><span class="t">Extract / Load</span>
+        <span class="s">get the data in</span>
+        <div class="mini"><span>3 swappable modes</span></div>
+      </div>
+      <div class="linkarrow">&#10230;</div>
+      <div class="pit" data-el="1" role="button" tabindex="0"><svg class="ic"><use href="#i-db"/></svg><span class="t">PIT STOP 1</span><span class="s">raw data rests here</span></div>
+      <div class="linkarrow">&#10230;</div>
+      <div class="sec" data-el="2" role="button" tabindex="0">
+        <span class="no">SECTION 2 · OWN DAG</span><span class="t">Transform</span>
+        <span class="s">clean, combine, verify</span>
+        <div class="mini"><span class="g">check</span><span>cook</span><span class="g">check</span></div>
+      </div>
+      <div class="linkarrow">&#10230;</div>
+      <div class="pit" data-el="3" role="button" tabindex="0"><svg class="ic"><use href="#i-db"/></svg><span class="t">PIT STOP 2</span><span class="s">finished tables rest here</span></div>
+      <div class="linkarrow">&#10230;</div>
+      <div class="sec" data-el="4" role="button" tabindex="0">
+        <span class="no">SECTION 3 · PLUG-IN DAGS</span><span class="t">Scramble / Append</span>
+        <span class="s">package &amp; deliver</span>
+        <div class="mini"><span>txt</span><span>xlsx</span><span>report</span><span>+</span></div>
+      </div>
+    </div>
+
+    <div class="detailpanel" id="lfDetail">
+      <svg class="ic big" id="lfIcon"><use href="#i-grid" id="lfIconUse"/></svg>
+      <div>
+        <h3 id="lfTitle">Why cut the pipeline into pieces?</h3>
+        <p id="lfText">If one part fails, we don't worry about the whole thing — we focus on the section that failed. Each section is its own DAG (its own runnable machine), and each pit stop is a database where every report's data rests safely between sections.</p>
+        <button class="jump" id="lfJump" style="display:none">see this piece in detail &rarr;</button>
+      </div>
+    </div>
+
+    <div class="mt14" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <button class="btn rust" id="breakBtn">&#9888; Break the Transform section</button>
+      <span class="small" id="breakCap"></span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3 · THE CAR ============ -->
+<section class="slide" data-footer="engine breaks → replace the engine, not the car · debugging = swap one DAG, like a lego brick">
+  <div class="inner">
+    <div class="eyebrow">The mindset</div>
+    <h2>If the engine breaks, you don't replace the car</h2>
+    <div class="cols">
+      <div class="carwrap">
+        <svg class="car" viewBox="0 0 360 160" role="img" aria-label="A car with clickable engine and tire">
+          <path d="M30 78 Q30 70 40 70 L112 70 L140 44 Q144 40 152 40 L216 40 Q224 40 228 44 L256 70 L316 70 Q330 70 330 84 L330 102 Q330 110 322 110 L38 110 Q30 110 30 102 Z"/>
+          <path class="thin" d="M150 47 L214 47 L234 66 L134 66 Z"/>
+          <path class="thin" d="M182 47 V66"/>
+          <g class="part" id="carEngine" tabindex="0" role="button" aria-label="Engine — click to break and replace">
+            <rect x="46" y="76" width="52" height="27" rx="5"/>
+            <path class="thin" d="M54 84h36M54 90h36M54 96h36"/>
+          </g>
+          <g class="part" id="carTire" tabindex="0" role="button" aria-label="Front tire — click to break and replace">
+            <circle cx="102" cy="112" r="20"/>
+            <circle cx="102" cy="112" r="8"/>
+          </g>
+          <g>
+            <circle cx="262" cy="112" r="20"/>
+            <circle cx="262" cy="112" r="8"/>
+          </g>
+        </svg>
+        <div class="carleg"><span>engine = a section's DAG</span><span>tire = a swappable mode</span><span>the car = the whole pipeline</span></div>
+      </div>
+      <div>
+        <div class="carcap" id="carCap">Click the <strong>engine</strong> or the <strong>front tire</strong>.</div>
+        <ul class="tight mt14">
+          <li><strong>Debugging gets small.</strong> A failure points at one section — we open one DAG, not the whole system.</li>
+          <li><strong>Changes get small too.</strong> To change how a report behaves, we swap its one DAG. The pit stops and the other sections don't move.</li>
+          <li><strong>LEGO mindset:</strong> every piece has the same connectors — data in from a pit stop, data out to a pit stop — so pieces snap in and out cleanly.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4 · SECTION 1 EXTRACT/LOAD ============ -->
+<section class="slide" data-footer="section 1 · its own DAG · swap in one of 3 ways · ends in pit stop 1">
+  <div class="inner">
+    <div class="eyebrow">Section 1 <span class="dim">· extract / load · its own DAG</span></div>
+    <h2>Get the data in — one section, three swappable modes</h2>
+    <p class="small">Different reports get their data differently. The section is one LEGO slot; per report we click in whichever of these three bricks fits:</p>
+
+    <div class="tabs mt14">
+      <button class="tabbtn on" data-mode="0" id="tabA">A · Download by hand</button>
+      <button class="tabbtn" data-mode="1" id="tabB">B · Auto-fetch from outside</button>
+      <button class="tabbtn" data-mode="2" id="tabC">C · Auto-copy from upstream</button>
+    </div>
+
+    <div class="card mt14">
+      <div class="scene" id="exScene">
+        <div class="actor" id="exSrc"><svg class="ic big"><use href="#i-cloud" id="exSrcUse"/></svg><span class="t" id="exSrcT">External source</span><span class="s" id="exSrcS">a vendor or agency</span></div>
+        <span class="arrow">&#10230;</span>
+        <div class="actor ghost" id="exMid"><svg class="ic big"><use href="#i-person" id="exMidUse"/></svg><span class="t" id="exMidT">A person downloads</span><span class="s" id="exMidS">saved as data boxes</span></div>
+        <span class="arrow">&#10230;</span>
+        <div class="actor pitmini"><svg class="ic big" style="color:var(--navy)"><use href="#i-db"/></svg><span class="t">Pit stop 1</span><span class="s">raw data saved</span></div>
+      </div>
+      <div class="scene-cap" id="exCap">Mode A: a person downloads the files from the external source, and they're saved into the pit stop database. Simple, deliberate, good for sensitive or occasional sources.</div>
+    </div>
+
+    <div class="cols mt14">
+      <div class="note green"><strong>Why this matters:</strong> the rest of the pipeline never cares which mode filled Pit stop 1. Upgrade a report from mode A to mode B later? Swap the brick — nothing downstream changes.</div>
+      <p class="toolname" style="align-self:center">tools used here: extract.py (careful copier with a bookmark) · extract_bulk.py (heavy lifter, 10M-row chunks) · csv_to_parquet / sas_to_parquet (adapters for other formats)</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5 · SECTION 2 TRANSFORM ============ -->
+<section class="slide" data-footer="section 2 · gx1 → dbt (raw → silver → gold) → gx2 → pit stop 2">
+  <div class="inner">
+    <div class="eyebrow">Section 2 <span class="dim">· transform · its own DAG</span></div>
+    <h2>Check &rarr; cook through the medallion &rarr; check</h2>
+    <div class="cols">
+      <div>
+        <div class="scene" style="justify-content:flex-start">
+          <div class="actor pitmini"><svg class="ic" style="color:var(--navy)"><use href="#i-db"/></svg><span class="t">Pit stop 1</span></div>
+          <span class="arrow">&#10230;</span>
+          <div class="actor gate"><svg class="ic"><use href="#i-shield"/></svg><span class="t">Check 1</span><span class="s">ingredients</span></div>
+          <span class="arrow">&#10230;</span>
+          <div class="actor"><svg class="ic"><use href="#i-pot"/></svg><span class="t">Cook</span><span class="s">the medallion</span></div>
+          <span class="arrow">&#10230;</span>
+          <div class="actor gate"><svg class="ic"><use href="#i-shield"/></svg><span class="t">Check 2</span><span class="s">finished dish</span></div>
+          <span class="arrow">&#10230;</span>
+          <div class="actor pitmini"><svg class="ic" style="color:var(--navy)"><use href="#i-db"/></svg><span class="t">Pit stop 2</span></div>
+        </div>
+        <p class="small mt14">Check 1 stops the section <strong>before</strong> any cooking if an ingredient is missing or renamed. Check 2 stops it <strong>after</strong>, if the finished table breaks any rule from the form. Both checks write a signed evidence file, every run.</p>
+        <p class="toolname mt8">tools used here: gx_runner.py (the one inspector, both checks) · dbt (the cook — each step is a small readable SQL file)</p>
+      </div>
+      <div>
+        <h3 class="small" style="font-family:var(--mono);letter-spacing:.1em">THE MEDALLION — CLICK A TRAY</h3>
+        <div class="trays mt8" id="trays">
+          <div class="tray raw" data-tr="0" role="button" tabindex="0"><svg class="ic" style="color:var(--silver)"><use href="#i-box"/></svg><div><div class="tt">RAW — as delivered</div><div class="ts">the untouched copy from Pit stop 1</div></div></div>
+          <div class="tray slv" data-tr="1" role="button" tabindex="0"><svg class="ic" style="color:#7A8AA0"><use href="#i-mag"/></svg><div><div class="tt">SILVER — cleaned &amp; standardized</div><div class="ts">tidy names, tidy dates, codes translated</div></div></div>
+          <div class="tray gld" data-tr="2" role="button" tabindex="0"><svg class="ic" style="color:var(--gold)"><use href="#i-doc"/></svg><div><div class="tt">GOLD — the finished table</div><div class="ts">exactly the report's columns, in order</div></div></div>
+        </div>
+        <div class="carcap mt14" id="trayCap">Each tray builds on the one above it — so any number can be traced back to the raw copy it came from.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6 · THE CONTRACTS ============ -->
+<section class="slide" data-footer="one inspector program (gx_runner) · two checklists per report · gx2 columns come from the ONE copy of the form">
+  <div class="inner">
+    <div class="eyebrow">The contracts</div>
+    <h2>Two checklists per report — one for each check</h2>
+    <p class="small">The inspector is one shared program; each report only supplies its checklists. Here they are in plain English — press "peek" to see the real file underneath.</p>
+
+    <div class="cols mt14">
+      <div class="contractcard">
+        <div class="chead"><h3>Check 1 contract <span class="toolname">· before cooking</span></h3><button class="flipbtn" data-c="0">peek at the real file</button></div>
+        <div class="term" id="c0plain">CHECKLIST 1 — INGREDIENTS
+report:    NY Incidents
+look in:   Pit stop 1 → the raw table
+
+verify:    <span class="g">all 16 ingredient columns exist</span>
+           including the helper columns that
+           never reach the report — renaming
+           one of those breaks recipes silently
+
+record:    can we read it? how many rows?
+
+verdict:   <span class="g">pass → cooking may start</span>
+           <span class="y">fail → stop the section, fix upstream</span></div>
+        <div class="term" id="c0real" style="display:none"><span class="c"># contracts/ny_incidents.yml (top half)</span>
+pipeline: NYIncidents
+extracts:
+  - label: IncidentsPrimeNY
+    table: main.NY_incidents
+    expected_columns:
+      [POL_PK, INCDT_PK, INSD_PTY_PK,
+       VEH_UNIT_PK, INCDT_DT,
+       INCDT_RPT_SRC, SVC_CODE,
+       STATE_VLTN_CD, ...]
+<span class="c"># helpers included on purpose — see left</span></div>
+      </div>
+
+      <div class="contractcard">
+        <div class="chead"><h3>Check 2 contract <span class="toolname">· before shipping</span></h3><button class="flipbtn" data-c="1">peek at the real file</button></div>
+        <div class="term" id="c1plain">CHECKLIST 2 — THE FINISHED DISH
+report:    NY Incidents
+look in:   Pit stop 2 → the finished table
+
+columns:   <span class="g">read from the ONE copy of the form</span>
+           (never re-typed here — so the model,
+            this check and the referee can
+            never drift apart)
+
+verify:    every value fits inside its box
+           dates look like 2025-11-04
+           codes exist in the dictionary
+           no duplicates per report key
+
+verdict:   <span class="g">pass → print &amp; deliver</span>
+           + a signed evidence file, always</div>
+        <div class="term" id="c1real" style="display:none"><span class="c"># contracts/ny_incidents.yml (bottom half)</span>
+final_table: RETRO_GOLD.final_ny_incidents_output
+fields_from_contract:
+  path: macros/ny_incidents_delivery_contract.sql
+  macro: ny_incidents_delivery_fields
+unique_key:
+  columns: [POL_PK, INSD_PTY_PK,
+            VEH_UNIT_PK, INCDT_PK]
+column_checks: ...
+custom_checks: ...
+<span class="c"># extra rules go here — never into the macro</span></div>
+      </div>
+    </div>
+    <div class="note mt14"><strong>The one-copy rule:</strong> the form (column names, box widths, alignment) is transcribed <em>once</em>. The cook, Check 2 and the file-comparison referee all read that same single copy — change it in one place and everything follows.</div>
+  </div>
+</section>
+
+<!-- ============ 7 · THE TOOLBOX ============ -->
+<section class="slide" data-footer="every script, what it does, and its dials — click through the toolbox">
+  <div class="inner">
+    <div class="eyebrow">The toolbox</div>
+    <h2>Every script, and the dials it comes with</h2>
+    <div class="toolwrap mt8">
+      <div class="toollist" id="toollist"></div>
+      <div class="tooldetail">
+        <h3><svg class="ic" style="color:var(--navy)"><use href="#i-wrench" id="tdIconUse"/></svg> <span id="tdName">Pick a tool</span></h3>
+        <p class="small mt8" id="tdDesc">Click a script on the left to see what it does — and every extra option ("dial") it can be run with.</p>
+        <div class="optchips" id="tdOpts"></div>
+        <p class="toolname mt14" id="tdWhere"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 8 · SECTION 3 SCRAMBLE/APPEND ============ -->
+<section class="slide" data-footer="section 3 · once pit stop 2 is loaded, attach delivery DAGs like lego bricks">
+  <div class="inner">
+    <div class="eyebrow">Section 3 <span class="dim">· scramble / append · plug-in DAGs</span></div>
+    <h2>Delivery is just plugging in blocks</h2>
+    <p class="small">Once the Transform section finishes and the finished tables are resting in Pit stop 2, each way of using that data is its own small plug-in DAG. Click blocks to attach or remove them:</p>
+
+    <div class="plugarea mt20">
+      <div class="actor pitmini" style="min-width:150px;padding:18px"><svg class="ic big" style="color:var(--navy)"><use href="#i-db"/></svg><span class="t">PIT STOP 2</span><span class="s">finished tables, verified</span></div>
+      <div class="plugcol">
+        <div class="plug plugged" data-plug role="button" tabindex="0"><svg class="ic"><use href="#i-print"/></svg><div><span class="t">Exact-box text file</span><span class="s">the classic delivery — printed straight from the form</span></div></div>
+        <div class="plug" data-plug role="button" tabindex="0"><svg class="ic"><use href="#i-grid"/></svg><div><span class="t">Excel workbook</span><span class="s">built from the same contract — same columns, spreadsheet form</span></div></div>
+        <div class="plug" data-plug role="button" tabindex="0"><svg class="ic"><use href="#i-doc"/></svg><div><span class="t">Summary report</span><span class="s">counts, checks and charts for people, not machines</span></div></div>
+        <div class="plug" data-plug role="button" tabindex="0"><svg class="ic"><use href="#i-bot"/></svg><div><span class="t">Your next idea</span><span class="s">anything modular — just attach a DAG</span></div></div>
+      </div>
+    </div>
+    <div class="scene-cap" id="plugCap">1 block attached. Each block is its own small DAG — unplug one without touching the rest.</div>
+
+    <div class="note green mt14"><strong>The LEGO payoff:</strong> a new delivery format never means touching the pipeline. The data is already verified and resting in the pit stop — new use case, new brick, done.</div>
+  </div>
+</section>
+
+<!-- ============ 9 · WHAT WE'VE DONE ============ -->
+<section class="slide" data-footer="what we have done · 11 of 41 reports on the finished pattern">
+  <div class="inner">
+    <div class="eyebrow">What we've done</div>
+    <h2>The pattern works — 11 of 41 reports live on it</h2>
+    <div class="bigbar mt14"><div class="fill" id="barfill"></div><div class="lab">11 / 41 reports fully rebuilt &middot; ~27%</div></div>
+    <div class="cols mt20">
+      <div class="card">
+        <h3>Built &amp; proven</h3>
+        <ul class="tight">
+          <li>The full section + pit-stop assembly line, running end to end in containers on a laptop.</li>
+          <li>One shared inspector with per-report checklists — replacing 41 separate check scripts.</li>
+          <li>The one-copy contract rule: cook, Check 2 and the referee all read the same form.</li>
+          <li>A printer that formats whole tables in one pass — identical files, a fraction of the time.</li>
+          <li>A referee that compares old vs new letter by letter and keeps the evidence.</li>
+        </ul>
+      </div>
+      <div class="grid-2r">
+        <div class="card">
+          <h3 style="color:var(--pass)">On the finished pattern (11)</h3>
+          <div class="chips"><span class="chip done">VIN17 · the model</span><span class="chip done">NY Incidents</span><span class="chip done">Claims</span><span class="chip done">Customer Directory</span><span class="chip done">Quote</span><span class="chip done">Coverage</span><span class="chip done">Incidents ×2</span><span class="chip done">Policy</span><span class="chip done">Limits &amp; Deductibles</span><span class="chip done">ECPR</span></div>
+        </div>
+        <div class="card">
+          <h3><span style="color:var(--warn)">Upgrading (1)</span> · <span style="color:var(--legacy)">older pattern (4)</span> · <span style="color:var(--muted)">queued (19)</span></h3>
+          <div class="chips"><span class="chip prog">Carfax VHR/ADAS</span><span class="chip mig">Cancelled Policy</span><span class="chip mig">CLUE to CSC</span><span class="chip mig">DHI</span><span class="chip mig">OOS Credit</span><span class="chip todo">+ 19 in the queue</span></div>
+        </div>
+      </div>
+    </div>
+    <p class="small mt14"><strong>The pattern is the product.</strong> Each remaining report is a repeat of a proven build, not a fresh invention.</p>
+  </div>
+</section>
+
+<!-- ============ 10 · WHAT WE CAN IMPROVE ============ -->
+<section class="slide" data-footer="honest list · the pattern makes each improvement a brick swap, not a rebuild">
+  <div class="inner">
+    <div class="eyebrow">What we can improve</div>
+    <h2>The honest list</h2>
+    <div class="cols mt8">
+      <div class="grid-2r">
+        <div class="card"><h3>1 · Automate more of Extract / Load</h3><p class="small mt8">Several reports still use mode A (download by hand). The slot design means each can be upgraded to auto-fetch (B) or auto-copy (C) one at a time — swap the brick, nothing downstream changes.</p></div>
+        <div class="card"><h3>2 · Finish the checklist migration</h3><p class="small mt8">4 reports still run older, one-off check scripts, and 19 in the queue have no checks yet. Every one should end up on the shared inspector + checklist pattern.</p></div>
+        <div class="card"><h3>3 · Schedules and alerts</h3><p class="small mt8">Today every run is a button-press. Once in the cloud, sections can run on a calendar — and page someone only when a checkpoint fails.</p></div>
+      </div>
+      <div class="grid-2r">
+        <div class="card"><h3>4 · Shared pit stops</h3><p class="small mt8">The pit stops currently live in one local database file — great for building, but only one machine can use it. Cloud pit stops (shared storage) let many reports run at the same time.</p></div>
+        <div class="card"><h3>5 · Later: a family tree for every number</h3><p class="small mt8">Data lineage — click any value in a delivered report and trace it back through gold, silver and raw to the exact source row. Deliberately parked until the basics are done everywhere.</p></div>
+        <div class="note green" style="margin-top:0"><strong>Why this list is short on drama:</strong> because of the LEGO design, every item above is a brick swap or a brick addition — not a rebuild.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 11 · TODAY → AWS ============ -->
+<section class="slide" data-footer="same sections, same recipes, same checks — bigger building (MWAA · ECS Fargate · S3 + Iceberg · Athena)">
+  <div class="inner">
+    <div class="eyebrow">Where it goes</div>
+    <h2>The current model — and how it looks in AWS</h2>
+    <p class="small">Same three sections, same two pit stops, same recipes and checks. Only the building changes. Flip it:</p>
+
+    <div class="mt14" id="awsrows">
+      <div class="awsrow now">
+        <div class="role"><span class="r">The manager</span><span class="rs">runs each section's DAG in order</span></div>
+        <div class="cellv today">Airflow, in Docker on a laptop<span class="cs">started with one command</span></div>
+        <div class="mid">&#10230;</div>
+        <div class="cellv aws">Amazon MWAA<span class="cs">the same Airflow, hosted &amp; managed by AWS</span></div>
+      </div>
+      <div class="awsrow now">
+        <div class="role"><span class="r">The muscle</span><span class="rs">the machines that do the work</span></div>
+        <div class="cellv today">laptop containers<span class="cs">limited by one machine</span></div>
+        <div class="mid">&#10230;</div>
+        <div class="cellv aws">ECS Fargate<span class="cs">rented per run — scales up, then disappears</span></div>
+      </div>
+      <div class="awsrow now">
+        <div class="role"><span class="r">The pit stops</span><span class="rs">where data rests between sections</span></div>
+        <div class="cellv today">one DuckDB file<span class="cs">raw + silver + gold, neatly separated</span></div>
+        <div class="mid">&#10230;</div>
+        <div class="cellv aws">S3 + Iceberg tables<span class="cs">shared cloud storage, read with Athena</span></div>
+      </div>
+      <div class="awsrow now">
+        <div class="role"><span class="r">The cook</span><span class="rs">runs the recipes</span></div>
+        <div class="cellv today">dbt on DuckDB<span class="cs">the readable SQL steps</span></div>
+        <div class="mid">&#10230;</div>
+        <div class="cellv aws">dbt on Athena<span class="cs">the SAME recipes — a two-line settings change</span></div>
+      </div>
+      <div class="awsrow now">
+        <div class="role"><span class="r">Inspectors, printer, referee</span><span class="rs">the scripts</span></div>
+        <div class="cellv today">the same Python scripts<span class="cs">gx_runner · parquet_to_txt · compare_txt</span></div>
+        <div class="mid">&#10230;</div>
+        <div class="cellv aws">the same Python scripts<span class="cs">unchanged — they travel as-is</span></div>
+      </div>
+    </div>
+
+    <div class="mt14" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <button class="btn" id="awsBtn">Flip to AWS &rarr;</button>
+      <span class="small" id="awsCap">currently showing: today, on a laptop</span>
+    </div>
+  </div>
+</section>
+
+<div class="overview" id="overview" role="dialog" aria-modal="true" aria-label="Slide index">
+  <div class="ovpanel">
+    <div class="eyebrow">Slide index <span class="dim">· Esc to close</span></div>
+    <div class="ovgrid" id="ovgrid"></div>
+  </div>
+</div>
+
+<div class="footerbar">
+  <span class="crumb" id="crumb"></span>
+  <span class="nav">
+    <button class="navbtn" id="ovbtn" aria-label="Slide index" title="Slide index (Esc)">&#9776;</button>
+    <button class="navbtn" id="prev" aria-label="Previous slide">&larr;</button>
+    <span class="counter" id="counter"></span>
+    <button class="navbtn" id="next" aria-label="Next slide">&rarr;</button>
+  </span>
+</div>
+
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var idx = 0;
+  var progress = document.getElementById('progress');
+  var counter = document.getElementById('counter');
+  var crumb = document.getElementById('crumb');
+  var overview = document.getElementById('overview');
+  var ovgrid = document.getElementById('ovgrid');
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function show(i){
+    idx = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function(s, j){ s.classList.toggle('active', j === idx); });
+    var active = slides[idx];
+    active.scrollTop = 0;
+    progress.style.width = ((idx + 1) / slides.length * 100) + '%';
+    counter.textContent = (idx + 1) + ' / ' + slides.length;
+    crumb.textContent = active.getAttribute('data-footer') || '';
+    if (history.replaceState) history.replaceState(null, '', '#s' + (idx + 1));
+    if (idx === 8) animateBar();
+  }
+  document.getElementById('next').addEventListener('click', function(){ show(idx + 1); });
+  document.getElementById('prev').addEventListener('click', function(){ show(idx - 1); });
+
+  function activate(el, fn){
+    el.addEventListener('click', fn);
+    el.addEventListener('keydown', function(e){
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); fn(); }
+    });
+  }
+
+  /* ---------- slide index ---------- */
+  slides.forEach(function(s, j){
+    var h = s.querySelector('h1, h2');
+    var b = document.createElement('button');
+    b.className = 'ovitem';
+    b.innerHTML = '<span class="no">' + String(j + 1).padStart(2, '0') + '</span><span>' +
+      (h ? h.textContent.replace(/\s+/g, ' ').trim() : '') + '</span>';
+    b.addEventListener('click', function(){ closeOv(); show(j); });
+    ovgrid.appendChild(b);
+  });
+  function openOv(){
+    overview.classList.add('open');
+    Array.prototype.forEach.call(ovgrid.children, function(el, j){ el.classList.toggle('here', j === idx); });
+    var here = ovgrid.children[idx]; if (here) here.focus();
+  }
+  function closeOv(){ overview.classList.remove('open'); }
+  function toggleOv(){ overview.classList.contains('open') ? closeOv() : openOv(); }
+  document.getElementById('ovbtn').addEventListener('click', toggleOv);
+  overview.addEventListener('click', function(e){ if (e.target === overview) closeOv(); });
+
+  /* ---------- keyboard + touch ---------- */
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') { e.preventDefault(); toggleOv(); return; }
+    if (overview.classList.contains('open')) return;
+    var onWidget = e.target.closest && e.target.closest('button, [role="button"], a, input');
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && !onWidget)) { e.preventDefault(); show(idx + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(idx - 1); }
+    else if (e.key === 'Home' && !onWidget) { show(0); }
+    else if (e.key === 'End' && !onWidget) { show(slides.length - 1); }
+  });
+  var tx = null;
+  document.addEventListener('touchstart', function(e){ tx = e.changedTouches[0].clientX; }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    if (tx === null) return;
+    var dx = e.changedTouches[0].clientX - tx;
+    if (Math.abs(dx) > 60 && !overview.classList.contains('open')) show(idx + (dx < 0 ? 1 : -1));
+    tx = null;
+  }, {passive:true});
+
+  /* ---------- slide 2: sections & pit stops ---------- */
+  var LF = [
+    {icon:'#i-box', title:'Section 1 · Extract / Load — its own DAG', jump:3,
+     text:'Gets the data in. Swappable: download by hand, auto-fetch from an external source, or auto-copy from an upstream system — whichever fits that report. It always ends the same way: raw data saved into Pit stop 1.'},
+    {icon:'#i-db', title:'Pit stop 1 — the raw-data database', jump:3,
+     text:'A database where every report\u2019s raw data rests between sections. If anything later fails, the good raw data is still sitting safely here — nothing upstream needs re-doing.'},
+    {icon:'#i-pot', title:'Section 2 · Transform — its own DAG', jump:4,
+     text:'Check the ingredients, cook through the medallion (raw \u2192 cleaned \u2192 finished), check the finished dish. Ends by saving verified finished tables into Pit stop 2.'},
+    {icon:'#i-db', title:'Pit stop 2 — the finished-tables database', jump:7,
+     text:'Holds every report\u2019s finished, verified tables. Delivery blocks read from here — and can re-read any time without re-cooking anything.'},
+    {icon:'#i-grid', title:'Section 3 · Scramble / Append — plug-in DAGs', jump:7,
+     text:'Small delivery DAGs, attached per use case: the exact-box text file, an Excel workbook built from the form, a summary report — anything modular. New use case? Attach a new brick.'}
+  ];
+  var lfEls = document.querySelectorAll('#lineflow [data-el]');
+  var lfJumpTarget = 0;
+  function selectLF(n){
+    Array.prototype.forEach.call(lfEls, function(el){ el.classList.toggle('sel', +el.getAttribute('data-el') === n); });
+    document.getElementById('lfTitle').textContent = LF[n].title;
+    document.getElementById('lfText').textContent = LF[n].text;
+    document.getElementById('lfIconUse').setAttribute('href', LF[n].icon);
+    lfJumpTarget = LF[n].jump;
+    document.getElementById('lfJump').style.display = 'inline';
+  }
+  Array.prototype.forEach.call(lfEls, function(el){
+    activate(el, function(){ selectLF(+el.getAttribute('data-el')); });
+  });
+  document.getElementById('lfJump').addEventListener('click', function(){ show(lfJumpTarget); });
+
+  var breakBtn = document.getElementById('breakBtn');
+  var breakCap = document.getElementById('breakCap');
+  var brokenNow = false;
+  function elByData(n){
+    var out = null;
+    Array.prototype.forEach.call(lfEls, function(el){ if (+el.getAttribute('data-el') === n) out = el; });
+    return out;
+  }
+  breakBtn.addEventListener('click', function(){
+    brokenNow = !brokenNow;
+    var s1 = elByData(0), p1 = elByData(1), s2 = elByData(2);
+    if (brokenNow) {
+      s2.classList.add('broken');
+      s1.classList.add('safe'); p1.classList.add('safe');
+      breakCap.innerHTML = '<strong>Only Section 2 needs attention.</strong> The raw data is safe in Pit stop 1 — fix the piece, restart from the pit stop, not from the beginning.';
+      breakBtn.innerHTML = '&#8634; Fix it';
+    } else {
+      s2.classList.remove('broken');
+      s1.classList.remove('safe'); p1.classList.remove('safe');
+      breakCap.textContent = 'Fixed — and nothing before the break ever had to re-run.';
+      breakBtn.innerHTML = '&#9888; Break the Transform section';
+    }
+  });
+
+  /* ---------- slide 3: the car ---------- */
+  var carCap = document.getElementById('carCap');
+  function carPart(id, brokeMsg, fixedMsg){
+    var el = document.getElementById(id);
+    var state = 0; /* 0 ok, 1 new */
+    activate(el, function(){
+      if (state === 0) {
+        el.classList.add('pbad');
+        carCap.innerHTML = brokeMsg;
+        setTimeout(function(){
+          el.classList.remove('pbad');
+          el.classList.add('pnew');
+          carCap.innerHTML = fixedMsg;
+        }, reduced ? 0 : 750);
+        state = 1;
+      } else {
+        el.classList.remove('pnew');
+        carCap.innerHTML = 'Back to normal. Click the <strong>engine</strong> or the <strong>front tire</strong> again.';
+        state = 0;
+      }
+    });
+  }
+  carPart('carEngine',
+    '&#9888; The engine failed — in pipeline terms, the Transform DAG hit an error\u2026',
+    '&#10003; New engine fitted. We replaced <strong>one section\u2019s DAG</strong> — the rest of the car never moved. Click again to reset.');
+  carPart('carTire',
+    '&#9888; Flat tire — say an external source changed how we fetch from it\u2026',
+    '&#10003; New tire on. We swapped <strong>one extract mode</strong> for another — same wheel slot, same car. Click again to reset.');
+
+  /* ---------- slide 4: extract mode tabs ---------- */
+  var MODES = [
+    {btn:'tabA', src:['#i-cloud','External source','a vendor or agency'],
+     mid:['#i-person','A person downloads','saved as data boxes'], ghost:true,
+     cap:'Mode A: a person downloads the files from the external source, and they\u2019re saved into the pit stop database. Simple, deliberate, good for sensitive or occasional sources.'},
+    {btn:'tabB', src:['#i-cloud','External source','a vendor or agency'],
+     mid:['#i-bot','Auto-fetch','downloads &amp; loads itself'], ghost:false,
+     cap:'Mode B: the section fetches from the external source on its own and loads the pit stop automatically — no human in the loop, good for regular, reliable feeds.'},
+    {btn:'tabC', src:['#i-db','Upstream system','a company database'],
+     mid:['#i-bot','Auto-copy','only what\u2019s new, via a bookmark'], ghost:false,
+     cap:'Mode C: the section copies straight from an upstream company system into the pit stop — remembering a bookmark so it only fetches what\u2019s new since last time.'}
+  ];
+  var tabBtns = document.querySelectorAll('.tabbtn');
+  function setMode(n){
+    Array.prototype.forEach.call(tabBtns, function(b, j){ b.classList.toggle('on', j === n); });
+    var m = MODES[n];
+    document.getElementById('exSrcUse').setAttribute('href', m.src[0]);
+    document.getElementById('exSrcT').textContent = m.src[1];
+    document.getElementById('exSrcS').textContent = m.src[2];
+    document.getElementById('exMidUse').setAttribute('href', m.mid[0]);
+    document.getElementById('exMidT').innerHTML = m.mid[1];
+    document.getElementById('exMidS').innerHTML = m.mid[2];
+    document.getElementById('exMid').classList.toggle('ghost', m.ghost);
+    document.getElementById('exCap').textContent = m.cap;
+  }
+  Array.prototype.forEach.call(tabBtns, function(b, j){ b.addEventListener('click', function(){ setMode(j); }); });
+
+  /* ---------- slide 5: medallion trays ---------- */
+  var TRAYS = [
+    'RAW: the untouched copy, exactly as it arrived in Pit stop 1. Never edited — so there is always an original to go back to.',
+    'SILVER: the cleaning floor. Names standardized, dates formatted, codes translated with the dictionary, sources merged, duplicates removed. Kept as light in-between steps, not saved tables.',
+    'GOLD: the finished table — exactly the report\u2019s columns, in the form\u2019s order, ready for Check 2 and then Pit stop 2.'
+  ];
+  var trayEls = document.querySelectorAll('#trays .tray');
+  Array.prototype.forEach.call(trayEls, function(t, j){
+    activate(t, function(){
+      Array.prototype.forEach.call(trayEls, function(x){ x.classList.toggle('sel', x === t); });
+      document.getElementById('trayCap').textContent = TRAYS[j];
+    });
+  });
+
+  /* ---------- slide 6: contract flips ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll('.flipbtn'), function(b){
+    b.addEventListener('click', function(){
+      var c = b.getAttribute('data-c');
+      var plain = document.getElementById('c' + c + 'plain');
+      var real = document.getElementById('c' + c + 'real');
+      var showingReal = real.style.display !== 'none';
+      real.style.display = showingReal ? 'none' : 'block';
+      plain.style.display = showingReal ? 'block' : 'none';
+      b.textContent = showingReal ? 'peek at the real file' : 'back to plain English';
+    });
+  });
+
+  /* ---------- slide 7: toolbox ---------- */
+  var TOOLS = [
+    {nm:'extract.py', nick:'the careful copier',
+     desc:'Copies one table from a source database into a data box. It keeps a bookmark, so next run it only fetches what\u2019s new — or does a clean full re-copy when there\u2019s no bookmark.',
+     where:'used in: Section 1 (modes B &amp; C)',
+     opts:[['--pipeline <name>','pick which report\u2019s settings file to use'],
+           ['watermark (bookmark)','fetch only rows newer than last time'],
+           ['replace mode','no bookmark? re-copy the whole table cleanly'],
+           ['column_exprs','let the source database pre-format tricky columns'],
+           ['atomic save','writes to a temp file, then renames — never a half-written box']]},
+    {nm:'extract_bulk.py', nick:'the heavy lifter',
+     desc:'Re-copies an entire huge table (tens of millions of rows) in 10-million-row chunks — each chunk its own box, so nothing tips over.',
+     where:'used in: Section 1, for the biggest tables',
+     opts:[['chunked part files','one box per 10M rows, read back later as one table'],
+           ['schema pinning','box #1 sets the template; every later box must match it'],
+           ['4 retries, growing waits','a dropped connection restarts the copy automatically'],
+           ['atomic folder swap','the new set replaces the old only when fully complete']]},
+    {nm:'gx_runner.py', nick:'the inspector (both checks)',
+     desc:'One shared program runs Check 1 and Check 2 for every report. Each report only supplies its checklist file. Pass = the section continues; fail = the section stops, on purpose.',
+     where:'used in: Section 2, twice per run',
+     opts:[['--contract','which report\u2019s checklist to use'],
+           ['--checkpoint gx1|gx2','run the before-cooking or the before-shipping check'],
+           ['--duckdb-path','which pit-stop database to look in'],
+           ['--table','check a different finished table than the default'],
+           ['--extract-path / --extract-override','inspect a data box directly, not a database table'],
+           ['--result-json','where to save the signed evidence file']]},
+    {nm:'parquet_to_txt.py', nick:'the printer',
+     desc:'Prints a finished table into the exact-box text file — in one fast pass over the whole table, not row by row. Character-identical to the old system\u2019s output.',
+     where:'used in: Section 3 (the classic delivery block)',
+     opts:[['--mode fixed | delimited','exact boxes, or simple separated columns'],
+           ['--columns / --widths / --align','the boxes, straight from the form'],
+           ["--numeric-na-value '.'",'a missing number prints as a single dot, like the old system'],
+           ['--no-header','deliveries carry no title row'],
+           ['--query','print just a slice — e.g. the first 1,000 rows as a sample'],
+           ['--no-preserve-order','stream giant tables without holding them in memory']]},
+    {nm:'parquet_to_csv_parts.py', nick:'the bulk printer',
+     desc:'For enormous deliveries: streams the data out into several part-files instead of one giant one, a batch at a time.',
+     where:'used in: Section 3, for the biggest deliveries',
+     opts:[['batch size','how many rows per gulp'],
+           ['multi-part output','file_00000, file_00001, \u2026 — easy to move and load']]},
+    {nm:'compare_txt.py', nick:'the referee',
+     desc:'Slices the old file and the new file using the same form, matches rows by key, and reports: found in both (with a per-column match rate), only in old, only in new — plus examples of every mismatch.',
+     where:'used after: Section 3, to prove the rebuild',
+     opts:[['--spec','the form to slice both files with — the same single copy'],
+           ['--key col1,col2,\u2026','which columns identify a row'],
+           ['--key-all','no unique key? use the entire row as the key'],
+           ['--out-dir','where the evidence files land'],
+           ['verdict: exit 0 / 1','identical, or differences found — machines can react to it']]},
+    {nm:'adapters & diagnostics', nick:'the odd jobs',
+     desc:'Small helpers around the edges: converters that turn other formats into data boxes, and a connection doctor for the trickiest source.',
+     where:'used in: Section 1, as needed',
+     opts:[['csv_to_parquet.py','turn a CSV file into a data box (with name tidy-up)'],
+           ['sas_to_parquet.py','read a legacy SAS dataset into a data box, in chunks'],
+           ['checkConn.py','\u201cwhy do I see 0 rows?\u201d — prints your role &amp; access so you can tell']]}
+  ];
+  var toollist = document.getElementById('toollist');
+  TOOLS.forEach(function(t, j){
+    var b = document.createElement('button');
+    b.className = 'toolbtn' + (j === 0 ? ' on' : '');
+    b.innerHTML = '<span class="nm">' + t.nm + '</span><span class="nick">' + t.nick + '</span>';
+    b.addEventListener('click', function(){ selectTool(j); });
+    toollist.appendChild(b);
+  });
+  function selectTool(j){
+    Array.prototype.forEach.call(toollist.children, function(el, k){ el.classList.toggle('on', k === j); });
+    var t = TOOLS[j];
+    document.getElementById('tdName').textContent = t.nm + ' — ' + t.nick;
+    document.getElementById('tdDesc').textContent = t.desc;
+    document.getElementById('tdWhere').innerHTML = t.where;
+    var opts = document.getElementById('tdOpts');
+    opts.innerHTML = '';
+    t.opts.forEach(function(o){
+      var d = document.createElement('div');
+      d.className = 'optchip';
+      var fl = document.createElement('span'); fl.className = 'fl'; fl.textContent = o[0];
+      var ex = document.createElement('span'); ex.className = 'ex'; ex.textContent = o[1];
+      d.appendChild(fl); d.appendChild(ex);
+      opts.appendChild(d);
+    });
+  }
+  selectTool(0);
+
+  /* ---------- slide 8: plugs ---------- */
+  var plugs = document.querySelectorAll('[data-plug]');
+  var plugCap = document.getElementById('plugCap');
+  function countPlugs(){
+    var n = 0;
+    Array.prototype.forEach.call(plugs, function(p){ if (p.classList.contains('plugged')) n += 1; });
+    plugCap.textContent = n === 0
+      ? 'Nothing attached — the data still rests safely in the pit stop, waiting.'
+      : n + ' block' + (n > 1 ? 's' : '') + ' attached. Each block is its own small DAG — unplug one without touching the rest.';
+  }
+  Array.prototype.forEach.call(plugs, function(p){
+    activate(p, function(){ p.classList.toggle('plugged'); countPlugs(); });
+  });
+
+  /* ---------- slide 9: progress bar ---------- */
+  function animateBar(){
+    var fill = document.getElementById('barfill');
+    fill.style.width = '0';
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){ fill.style.width = (11 / 41 * 100) + '%'; });
+    });
+  }
+
+  /* ---------- slide 11: AWS flip ---------- */
+  var awsBtn = document.getElementById('awsBtn');
+  var awsCap = document.getElementById('awsCap');
+  var onAws = false;
+  awsBtn.addEventListener('click', function(){
+    onAws = !onAws;
+    var rows = document.querySelectorAll('#awsrows .awsrow');
+    Array.prototype.forEach.call(rows, function(r, j){
+      setTimeout(function(){
+        r.classList.toggle('now', !onAws);
+        r.classList.toggle('later', onAws);
+      }, reduced ? 0 : 120 * j);
+    });
+    awsCap.textContent = onAws ? 'currently showing: tomorrow, in AWS — same sections, same recipes, same checks' : 'currently showing: today, on a laptop';
+    awsBtn.innerHTML = onAws ? '&larr; Back to today' : 'Flip to AWS &rarr;';
+  });
+
+  var m = location.hash.match(/^#s(\d+)$/);
+  show(m ? parseInt(m[1], 10) - 1 : 0);
+})();
+</script>
+</body>
+</html>
