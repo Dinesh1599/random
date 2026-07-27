@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivery QC Readout</title>
+<style>
+  :root{
+    --canvas:#E3E8E1;
+    --paper:#FBFBF6;
+    --bar:#E2ECDF;
+    --ink:#1A231E;
+    --ink-soft:#5D6B63;
+    --ink-faint:#8B978F;
+    --rule:#C4CEC4;
+    --rule-soft:#DDE4DB;
+    --match:#166B4B;
+    --diff:#A32A2F;
+    --diff-wash:#F6E2E2;
+    --warn:#8E6512;
+    --warn-wash:#F6EEDC;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--canvas);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:15px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    padding:28px 20px 80px;
+  }
+  .wrap{max-width:1180px;margin:0 auto}
+
+  /* ---------- sheet + sprockets ---------- */
+  .sheet{
+    background:var(--paper);
+    border:1px solid var(--rule);
+    box-shadow:0 1px 0 rgba(26,35,30,.06), 0 14px 34px -26px rgba(26,35,30,.55);
+  }
+  .sprockets{
+    display:flex;gap:18px;align-items:center;
+    padding:9px 16px;
+    border-bottom:1px solid var(--rule-soft);
+    background:linear-gradient(180deg,#F3F5EF,#FBFBF6);
+  }
+  .sprockets i{
+    width:9px;height:9px;border-radius:50%;
+    background:var(--canvas);
+    border:1px solid var(--rule);
+    flex:0 0 auto;
+  }
+  @media (max-width:760px){ .sprockets{display:none} }
+
+  header.masthead{
+    display:flex;flex-wrap:wrap;gap:18px;align-items:baseline;justify-content:space-between;
+    padding:22px 26px 20px;
+    border-bottom:2px solid var(--ink);
+  }
+  .title{
+    font-family:var(--mono);
+    font-size:22px;font-weight:600;letter-spacing:-.01em;margin:0;
+  }
+  .title .pen{color:var(--diff)}
+  .subtitle{margin:5px 0 0;color:var(--ink-soft);font-size:13.5px;max-width:62ch}
+  .eyebrow{
+    font-family:var(--mono);font-size:10.5px;text-transform:uppercase;
+    letter-spacing:.16em;color:var(--ink-faint);
+  }
+
+  /* ---------- intake ---------- */
+  .intake{padding:22px 26px;border-bottom:1px solid var(--rule-soft)}
+  .drop{
+    border:1.5px dashed var(--rule);
+    background:#F6F8F3;
+    padding:30px 22px;
+    text-align:center;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .drop.slim{padding:16px 18px;text-align:left}
+  .drop.hot{border-color:var(--diff);background:var(--diff-wash)}
+  .drop h2{margin:0 0 6px;font-size:16px;font-family:var(--mono);font-weight:600}
+  .drop p{margin:0 0 14px;color:var(--ink-soft);font-size:13.5px}
+  .filelist{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+  .chip{
+    display:inline-flex;align-items:center;gap:8px;
+    font-family:var(--mono);font-size:12px;
+    background:var(--paper);border:1px solid var(--rule);
+    padding:4px 6px 4px 9px;
+  }
+  .chip b{font-weight:600}
+  .chip span.kind{color:var(--ink-faint);font-size:10.5px;text-transform:uppercase;letter-spacing:.09em}
+  .chip.bad{border-color:var(--diff);color:var(--diff)}
+  .chip button{
+    border:0;background:none;cursor:pointer;color:var(--ink-faint);
+    font-family:var(--mono);font-size:13px;line-height:1;padding:3px 4px;
+  }
+  .chip button:hover{color:var(--diff)}
+  button.btn{
+    font-family:var(--mono);font-size:12.5px;
+    background:var(--ink);color:#F6F8F3;border:1px solid var(--ink);
+    padding:8px 14px;cursor:pointer;letter-spacing:.02em;
+  }
+  button.btn:hover{background:#2B382F}
+  button.btn.ghost{background:transparent;color:var(--ink);border-color:var(--rule)}
+  button.btn.ghost:hover{background:#EFF2EC}
+  :focus-visible{outline:2px solid var(--diff);outline-offset:2px}
+  .hint{font-family:var(--mono);font-size:11.5px;color:var(--ink-faint);margin-top:10px}
+
+  /* ---------- verdict ---------- */
+  .verdict{padding:0 26px;border-bottom:1px solid var(--rule-soft)}
+  .verdict-line{
+    display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;
+    padding:16px 0 4px;
+  }
+  .stamp{
+    font-family:var(--mono);font-weight:600;font-size:14px;letter-spacing:.1em;text-transform:uppercase;
+    border:2px solid currentColor;padding:5px 12px;transform:rotate(-1.2deg);
+  }
+  .stamp.pass{color:var(--match)}
+  .stamp.fail{color:var(--diff)}
+  .stamp.idle{color:var(--ink-faint);border-style:dashed}
+  .stats{
+    display:grid;gap:1px;background:var(--rule-soft);
+    grid-template-columns:repeat(auto-fit,minmax(168px,1fr));
+    border:1px solid var(--rule-soft);margin:12px 0 24px;
+  }
+  .stat{background:var(--paper);padding:13px 14px}
+  .stat .k{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.11em;color:var(--ink-faint)}
+  .stat .v{font-family:var(--mono);font-size:27px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.25;margin-top:3px}
+  .stat .n{font-size:12px;color:var(--ink-soft)}
+  .stat.is-diff .v{color:var(--diff)}
+  .stat.is-good .v{color:var(--match)}
+  .stat.is-warn .v{color:var(--warn)}
+  .runmeta{font-family:var(--mono);font-size:11.5px;color:var(--ink-faint);margin:-14px 0 22px;word-break:break-all}
+  .runmeta:empty{display:none}
+  .runmeta b{color:var(--ink-soft);font-weight:500}
+
+  /* ---------- ruler (signature) ---------- */
+  .ruler-block{padding:22px 26px 26px;border-bottom:1px solid var(--rule-soft);background:#F7F9F4}
+  .ruler-head{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+  .ruler-scroll{overflow-x:auto;padding-bottom:6px}
+  .ruler{display:flex;min-width:640px;height:46px;border:1px solid var(--ink);background:var(--paper)}
+  .seg{
+    flex:0 0 auto;min-width:3px;border-right:1px solid rgba(26,35,30,.18);
+    background:var(--bar);position:relative;cursor:default;
+  }
+  .seg:last-child{border-right:0}
+  .seg.diff{background:var(--diff);}
+  .seg.unknown{background:repeating-linear-gradient(45deg,#EDF0E9,#EDF0E9 4px,#E2E6DE 4px,#E2E6DE 8px)}
+  .seg:hover{outline:2px solid var(--ink);outline-offset:-2px;z-index:2}
+  .ticks{display:flex;justify-content:space-between;min-width:640px;font-family:var(--mono);font-size:10.5px;color:var(--ink-faint);margin-top:5px}
+  .legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;font-family:var(--mono);font-size:11.5px;color:var(--ink-soft)}
+  .legend i{display:inline-block;width:11px;height:11px;vertical-align:-1px;margin-right:6px;border:1px solid rgba(26,35,30,.25)}
+  .legend i.m{background:var(--bar)}
+  .legend i.d{background:var(--diff)}
+  .legend i.u{background:#E7EBE4}
+  .tip{
+    position:fixed;z-index:40;pointer-events:none;
+    background:var(--ink);color:#F6F8F3;font-family:var(--mono);font-size:11.5px;
+    padding:6px 9px;max-width:280px;display:none;line-height:1.45;
+  }
+
+  /* ---------- tabs ---------- */
+  .tabs{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid var(--rule);background:#F1F4EE}
+  .tab{
+    font-family:var(--mono);font-size:12.5px;letter-spacing:.02em;
+    background:none;border:0;border-right:1px solid var(--rule-soft);
+    padding:12px 16px;cursor:pointer;color:var(--ink-soft);
+  }
+  .tab:hover{background:#E9EDE5;color:var(--ink)}
+  .tab[aria-selected="true"]{background:var(--paper);color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--diff)}
+  .tab .count{color:var(--ink-faint);font-weight:400}
+  .panel{padding:24px 26px 30px;display:none}
+  .panel.on{display:block}
+
+  /* ---------- generic pieces ---------- */
+  h3.sec{font-family:var(--mono);font-size:14px;margin:0 0 4px;font-weight:600}
+  p.note{color:var(--ink-soft);font-size:13.5px;margin:0 0 16px;max-width:78ch}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
+  input[type=search]{
+    font-family:var(--mono);font-size:12.5px;padding:7px 10px;
+    border:1px solid var(--rule);background:var(--paper);color:var(--ink);min-width:210px;
+  }
+  label.check{font-family:var(--mono);font-size:12px;color:var(--ink-soft);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+
+  table{border-collapse:collapse;width:100%;font-family:var(--mono);font-size:12.5px}
+  thead th{
+    text-align:left;font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;
+    color:var(--ink-faint);border-bottom:1px solid var(--ink);padding:7px 10px;white-space:nowrap;
+  }
+  thead th.sortable{cursor:pointer}
+  thead th.sortable:hover{color:var(--ink)}
+  tbody td{padding:6px 10px;border-bottom:1px solid var(--rule-soft);vertical-align:top}
+  tbody tr:nth-child(odd){background:var(--bar)}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  td.diffv{color:var(--diff);font-weight:600}
+  td.okv{color:var(--match)}
+  .barcell{position:relative;min-width:120px}
+  .barcell .fill{position:absolute;left:0;top:0;bottom:0;background:rgba(163,42,47,.16)}
+  .barcell span{position:relative}
+  .tablewrap{border:1px solid var(--rule);max-height:560px;overflow:auto;background:var(--paper)}
+  .tablewrap thead th{position:sticky;top:0;background:var(--paper);z-index:1}
+  .more{margin-top:12px}
+
+  .empty{
+    border:1.5px dashed var(--rule);padding:26px;text-align:center;
+    color:var(--ink-soft);font-size:13.5px;background:#F6F8F3;
+  }
+  .empty code{font-family:var(--mono);font-size:12.5px;color:var(--ink);background:var(--bar);padding:1px 5px}
+
+  /* ---------- samples ---------- */
+  details.col{border:1px solid var(--rule);margin-bottom:10px;background:var(--paper)}
+  details.col > summary{
+    cursor:pointer;padding:10px 13px;font-family:var(--mono);font-size:13px;
+    display:flex;gap:12px;align-items:baseline;justify-content:space-between;list-style:none;
+  }
+  details.col > summary::-webkit-details-marker{display:none}
+  details.col > summary::before{content:"+";color:var(--ink-faint);margin-right:2px}
+  details.col[open] > summary{border-bottom:1px solid var(--rule-soft);background:#F3F6EF}
+  details.col[open] > summary::before{content:"\2212"}
+  details.col > summary .cname{font-weight:600}
+  details.col > summary .cmeta{color:var(--ink-faint);font-size:11.5px}
+  .sample{padding:11px 13px;border-bottom:1px solid var(--rule-soft)}
+  .sample:last-child{border-bottom:0}
+  .sample .key{font-family:var(--mono);font-size:11px;color:var(--ink-faint);margin-bottom:6px;word-break:break-all}
+  .vals{display:grid;grid-template-columns:52px 1fr;gap:4px 10px;font-family:var(--mono);font-size:12.5px}
+  .vals .lab{color:var(--ink-faint);font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;padding-top:2px}
+  .val{white-space:pre-wrap;word-break:break-all}
+  .val mark{background:var(--diff-wash);color:var(--diff);font-weight:600;padding:0 1px;border-bottom:1.5px solid var(--diff)}
+  .val .blank{color:var(--ink-faint);font-style:italic}
+
+  /* ---------- gx cards ---------- */
+  .gxcard{border:1px solid var(--rule);margin-bottom:18px;background:var(--paper)}
+  .gxhead{padding:14px 16px;border-bottom:1px solid var(--rule);display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:baseline}
+  .gxhead .who{font-family:var(--mono);font-size:14px;font-weight:600}
+  .gxhead .meta{font-family:var(--mono);font-size:11px;color:var(--ink-faint)}
+  .pill{font-family:var(--mono);font-size:11px;letter-spacing:.09em;text-transform:uppercase;padding:3px 8px;border:1px solid currentColor}
+  .pill.pass{color:var(--match)}
+  .pill.fail{color:var(--diff)}
+  .gxrow{padding:10px 16px;border-bottom:1px solid var(--rule-soft);display:grid;grid-template-columns:64px 1fr;gap:12px}
+  .gxrow:last-child{border-bottom:0}
+  .gxrow.failed{background:var(--diff-wash)}
+  .gxrow .status{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.08em;padding-top:2px}
+  .gxrow.failed .status{color:var(--diff)}
+  .gxrow.passed .status{color:var(--match)}
+  .gxrow .name{font-family:var(--mono);font-size:12.5px;font-weight:600;word-break:break-word}
+  .gxrow .det{font-size:12.5px;color:var(--ink-soft);margin-top:2px}
+  .gxrow .obs{font-family:var(--mono);font-size:12px;margin-top:6px}
+  .gxrow .obs pre{margin:6px 0 0;padding:8px 10px;background:#F2F4EE;border:1px solid var(--rule-soft);overflow:auto;max-height:230px;font-size:11.5px}
+  .cols{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .cols code{font-family:var(--mono);font-size:11.5px;background:var(--diff-wash);color:var(--diff);border:1px solid rgba(163,42,47,.3);padding:1px 6px}
+  .cols code.plain{background:var(--bar);color:var(--ink);border-color:var(--rule-soft)}
+
+  code{font-family:var(--mono);font-size:.92em;background:var(--bar);padding:1px 5px}
+  .warnbox{border-left:3px solid var(--warn);background:var(--warn-wash);padding:10px 13px;font-size:13px;margin:0 0 14px}
+  .warnbox b{font-family:var(--mono);font-size:12px}
+
+  .keydefs{margin:0;padding:0;list-style:none;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .keydefs li{border-left:2px solid var(--rule);padding-left:11px;font-size:13px;color:var(--ink-soft)}
+  .keydefs b{font-family:var(--mono);font-size:12.5px;color:var(--ink);display:block}
+
+  footer.foot{padding:18px 26px;font-family:var(--mono);font-size:11px;color:var(--ink-faint);border-top:1px solid var(--rule-soft)}
+
+  @media (prefers-reduced-motion: no-preference){
+    .stat, .gxcard, .ruler{animation:rise .28s ease both}
+    @keyframes rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="sheet">
+    <div class="sprockets" aria-hidden="true"></div>
+
+    <header class="masthead">
+      <div>
+        <p class="eyebrow" style="margin:0 0 6px">old file vs new file &middot; contract checks</p>
+        <h1 class="title">Delivery QC Readout</h1>
+        <p class="subtitle">Drop in whatever <code>compare_txt.py</code> and <code>gx_runner.py</code> left behind. Everything below fills in from the files you give it &mdash; nothing leaves your browser.</p>
+      </div>
+      <div class="eyebrow" id="stampSlot" style="max-width:36ch;text-align:right;line-height:1.7"></div>
+    </header>
+
+    <section class="intake">
+      <div class="drop" id="drop">
+        <div id="dropIdle">
+          <h2>Drop the output files here</h2>
+          <p>Or pick them &mdash; you can drop one file or all of them at once.</p>
+          <button class="btn" id="pickBtn">Choose files</button>
+          <div class="hint">g1_column_similarity.csv &middot; g1_mismatch_samples.txt &middot; g2_missing_from_new.txt &middot; g3_missing_from_old.txt &middot; gx1/gx2 result .json &middot; saved console output</div>
+        </div>
+        <div id="dropLoaded" hidden>
+          <div class="filelist" id="fileChips"></div>
+          <button class="btn ghost" id="pickBtn2">Add more files</button>
+          <button class="btn ghost" id="clearBtn">Clear all</button>
+          <button class="btn ghost" id="copyBtn">Copy summary</button>
+        </div>
+        <input type="file" id="fileInput" multiple accept=".csv,.txt,.json,.log,.out" hidden>
+      </div>
+    </section>
+
+    <section class="verdict" id="verdict" hidden>
+      <div class="verdict-line">
+        <div class="eyebrow">Headline numbers</div>
+        <div id="verdictStamp"></div>
+      </div>
+      <div id="warnings"></div>
+      <div class="stats" id="stats"></div>
+      <p class="runmeta" id="runmeta"></p>
+    </section>
+
+    <section class="ruler-block" id="rulerBlock" hidden>
+      <div class="ruler-head">
+        <div>
+          <h3 class="sec">One output record, drawn to scale</h3>
+          <p class="note" style="margin:0" id="rulerNote"></p>
+        </div>
+      </div>
+      <div class="ruler-scroll">
+        <div class="ruler" id="ruler"></div>
+        <div class="ticks" id="ticks"></div>
+      </div>
+      <div class="legend">
+        <span><i class="m"></i>agrees everywhere</span>
+        <span><i class="d"></i>at least one row differs</span>
+        <span><i class="u"></i>not covered by the file you loaded</span>
+      </div>
+    </section>
+
+    <div class="tabs" id="tabs" role="tablist" hidden></div>
+
+    <section class="panel" id="panel-fields" role="tabpanel"></section>
+    <section class="panel" id="panel-samples" role="tabpanel"></section>
+    <section class="panel" id="panel-missing" role="tabpanel"></section>
+    <section class="panel" id="panel-gx" role="tabpanel"></section>
+    <section class="panel" id="panel-help" role="tabpanel"></section>
+
+    <footer class="foot">Runs entirely offline in this page. Save it anywhere and open it in a browser.</footer>
+  </div>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+/* ============================ PARSERS START ============================ */
+
+function classifyFile(name, text){
+  const lower = (name || "").toLowerCase();
+  const head = text.slice(0, 4000);
+
+  if (lower.endsWith(".json") || /^\s*\{[\s\S]*"results"\s*:/.test(head)){
+    try{
+      const obj = JSON.parse(text);
+      if (obj && Array.isArray(obj.results) && obj.checkpoint) return "gx";
+    }catch(e){ /* fall through */ }
+  }
+  if (/^\s*column\s*,\s*kind\s*,\s*match\s*,\s*mismatch\s*,\s*pct_match/i.test(head)) return "similarity";
+  if (/^###\s+\S/m.test(head) && /^\s*old=/m.test(head)) return "samples";
+  if (/G1\s+in both old and new/.test(head) || /G1 row-level agreement/.test(head)) return "console";
+  if (/^[^\n]*\bROW_COUNT\s*$/m.test(head.split("\n")[0] + "\n")) return "missing";
+  if (/(^|[\\/_-])g[23][_.]/i.test(lower)) return "missing";
+  return "unknown";
+}
+
+function parseCsv(text){
+  const rows = [];
+  let row = [], field = "", quoted = false;
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (quoted){
+      if (c === '"'){
+        if (text[i+1] === '"'){ field += '"'; i++; }
+        else quoted = false;
+      } else field += c;
+    } else if (c === '"'){ quoted = true; }
+    else if (c === ','){ row.push(field); field = ""; }
+    else if (c === '\n'){ row.push(field); rows.push(row); row = []; field = ""; }
+    else if (c !== '\r'){ field += c; }
+  }
+  if (field.length || row.length){ row.push(field); rows.push(row); }
+  return rows.filter(r => r.length > 1 || (r[0] || "").trim() !== "");
+}
+
+function parseSimilarity(text){
+  const rows = parseCsv(text);
+  const header = (rows.shift() || []).map(h => h.trim().toLowerCase());
+  const idx = n => header.indexOf(n);
+  const out = [];
+  for (const r of rows){
+    const name = (r[idx("column")] || "").trim();
+    if (!name) continue;
+    const match = parseInt((r[idx("match")] || "0").replace(/[^0-9-]/g, ""), 10) || 0;
+    const mismatch = parseInt((r[idx("mismatch")] || "0").replace(/[^0-9-]/g, ""), 10) || 0;
+    out.push({ column:name, kind:(r[idx("kind")] || "").trim(), match, mismatch, pairs:match + mismatch });
+  }
+  const pairs = out.reduce((m, f) => Math.max(m, f.pairs), 0);
+  return { fields: out, pairs, differing: out.filter(f => f.mismatch > 0).length };
+}
+
+function unrepr(s){
+  let v = String(s).trim();
+  const m = /^(?:[rbuf]{0,2})(['"])([\s\S]*)\1$/.exec(v);
+  if (!m) return v;
+  v = m[2];
+  return v.replace(/\\(x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)/g, (whole, esc) => {
+    if (esc[0] === 'x' || esc[0] === 'u') return String.fromCharCode(parseInt(esc.slice(1), 16));
+    if (esc === 'n') return '\n';
+    if (esc === 't') return '\t';
+    if (esc === 'r') return '\r';
+    if (esc === '0') return '\0';
+    return esc;
+  });
+}
+
+function parseSamples(text){
+  const cols = [];
+  let cur = null, pending = null;
+  for (const raw of text.split(/\r?\n/)){
+    const head = /^###\s+(.+?)\s*$/.exec(raw);
+    if (head){
+      cur = { column: head[1], samples: [] };
+      cols.push(cur);
+      pending = null;
+      continue;
+    }
+    if (!cur) continue;
+    const k = /^key=(.*)$/.exec(raw);
+    if (k){ pending = { key: k[1], old: null, new: null }; cur.samples.push(pending); continue; }
+    const o = /^\s+old=(.*)$/.exec(raw);
+    if (o && pending){ pending.old = unrepr(o[1]); continue; }
+    const n = /^\s+new=(.*)$/.exec(raw);
+    if (n && pending){ pending.new = unrepr(n[1]); continue; }
+  }
+  return { columns: cols.filter(c => c.samples.length) };
+}
+
+function parseMissing(text, name){
+  const lines = text.split(/\r?\n/).filter(l => l.length);
+  const header = (lines.shift() || "").split("\t");
+  const hasCount = /row_count/i.test(header[header.length - 1] || "");
+  const keyCols = hasCount ? header.slice(0, -1) : header.slice();
+  const rows = [];
+  let totalRows = 0;
+  for (const line of lines){
+    const parts = line.split("\t");
+    const count = hasCount ? (parseInt(parts[parts.length - 1], 10) || 1) : 1;
+    const key = hasCount ? parts.slice(0, -1) : parts;
+    totalRows += count;
+    rows.push({ key, count });
+  }
+  const lower = (name || "").toLowerCase();
+  let side = "unknown";
+  if (/g2|missing_from_new/.test(lower)) side = "old_only";
+  else if (/g3|missing_from_old/.test(lower)) side = "new_only";
+  return { keyCols, rows, totalKeys: rows.length, totalRows, side };
+}
+
+function parseConsole(text){
+  const num = s => parseInt(String(s).replace(/,/g, ""), 10);
+  const grab = re => { const m = re.exec(text); return m ? m : null; };
+  const out = { warnings: [] };
+  let m;
+  if ((m = grab(/^spec\s*:\s*(.+?)\s*\((\d+)\s+columns,\s*line width\s*(\d+)\)/m))){
+    out.spec = m[1]; out.specColumns = num(m[2]); out.lineWidth = num(m[3]);
+  }
+  if ((m = grab(/^key\s*:\s*(.+)$/m))) out.keyCols = m[1].split(",").map(s => s.trim()).filter(Boolean);
+  if ((m = grab(/^old\s*:\s*(.+?)\s*\(([\d,]+)\s+rows\)/m))){ out.oldPath = m[1]; out.oldRows = num(m[2]); }
+  if ((m = grab(/^new\s*:\s*(.+?)\s*\(([\d,]+)\s+rows\)/m))){ out.newPath = m[1]; out.newRows = num(m[2]); }
+  if ((m = grab(/G1\s+in both old and new\s*:\s*([\d,]+)\s+keys/))) out.g1Keys = num(m[1]);
+  if ((m = grab(/G2\s+in old, missing from new\s*:\s*([\d,]+)\s+keys\s*\(([\d,]+)\s+rows\)/))){ out.g2Keys = num(m[1]); out.g2Rows = num(m[2]); }
+  if ((m = grab(/G3\s+in new, missing from old\s*:\s*([\d,]+)\s+keys\s*\(([\d,]+)\s+rows\)/))){ out.g3Keys = num(m[1]); out.g3Rows = num(m[2]); }
+  if ((m = grab(/row pairs compared\s*:\s*([\d,]+)/))) out.pairs = num(m[1]);
+  if ((m = grab(/fully identical rows\s*:\s*([\d,]+)/))) out.identicalRows = num(m[1]);
+  if ((m = grab(/same key, value\(s\) differ\s*:\s*([\d,]+)/))) out.differingRows = num(m[1]);
+  const wre = /^WARNING\s*:\s*(.+)$/gm;
+  let w;
+  while ((w = wre.exec(text))) out.warnings.push(w[1].trim());
+  return out;
+}
+
+function diffSpans(a, b){
+  a = a == null ? "" : a; b = b == null ? "" : b;
+  let start = 0;
+  const max = Math.min(a.length, b.length);
+  while (start < max && a[start] === b[start]) start++;
+  let endA = a.length, endB = b.length;
+  while (endA > start && endB > start && a[endA - 1] === b[endB - 1]){ endA--; endB--; }
+  return {
+    a: [a.slice(0, start), a.slice(start, endA), a.slice(endA)],
+    b: [b.slice(0, start), b.slice(start, endB), b.slice(endB)]
+  };
+}
+
+/* ============================= PARSERS END ============================= */
+
+/* ------------------------------ state ------------------------------- */
+const state = { files: [], sim:null, samples:null, missing:[], gx:[], log:null };
+const el = id => document.getElementById(id);
+const fmt = n => (n == null || isNaN(n)) ? "\u2014" : Number(n).toLocaleString();
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+const KIND_LABEL = { similarity:"field agreement", samples:"what changed", missing:"missing keys", gx:"contract check", console:"console output", unknown:"unrecognised" };
+
+/* ------------------------------ intake ------------------------------ */
+const drop = el("drop"), fileInput = el("fileInput");
+["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("hot"); }));
+["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); if (ev === "drop" || e.target === drop) drop.classList.remove("hot"); }));
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => e.preventDefault());
+drop.addEventListener("drop", e => { if (e.dataTransfer && e.dataTransfer.files) ingest(e.dataTransfer.files); });
+el("pickBtn").addEventListener("click", () => fileInput.click());
+el("pickBtn2").addEventListener("click", () => fileInput.click());
+fileInput.addEventListener("change", () => { ingest(fileInput.files); fileInput.value = ""; });
+el("clearBtn").addEventListener("click", () => { state.files = []; rebuild(); });
+el("copyBtn").addEventListener("click", copySummary);
+
+async function ingest(fileList){
+  for (const f of Array.from(fileList)){
+    let text = "";
+    try { text = await f.text(); } catch(e){ text = ""; }
+    const kind = classifyFile(f.name, text);
+    state.files = state.files.filter(x => x.name !== f.name);
+    state.files.push({ name:f.name, size:f.size, kind, text });
+  }
+  rebuild();
+}
+
+function rebuild(){
+  state.sim = null; state.samples = null; state.missing = []; state.gx = []; state.log = null;
+  for (const f of state.files){
+    try{
+      if (f.kind === "similarity") state.sim = Object.assign(parseSimilarity(f.text), { file:f.name });
+      else if (f.kind === "samples") state.samples = Object.assign(parseSamples(f.text), { file:f.name });
+      else if (f.kind === "missing") state.missing.push(Object.assign(parseMissing(f.text, f.name), { file:f.name }));
+      else if (f.kind === "gx") state.gx.push({ file:f.name, payload:JSON.parse(f.text) });
+      else if (f.kind === "console") state.log = Object.assign(parseConsole(f.text), { file:f.name });
+    }catch(e){ f.kind = "unknown"; f.error = String(e && e.message || e); }
+  }
+  render();
+}
+
+/* ------------------------------ render ------------------------------ */
+function render(){
+  renderChips();
+  const any = state.files.length > 0;
+  el("dropIdle").hidden = any;
+  el("dropLoaded").hidden = !any;
+  drop.classList.toggle("slim", any);
+  el("verdict").hidden = !any;
+  el("tabs").hidden = !any;
+  if (!any){ document.querySelectorAll(".panel").forEach(p => p.classList.remove("on")); el("rulerBlock").hidden = true; el("stampSlot").innerHTML = ""; return; }
+  renderVerdict();
+  renderRuler();
+  renderTabs();
+  renderFields();
+  renderSamples();
+  renderMissing();
+  renderGx();
+  renderHelp();
+}
+
+function renderChips(){
+  el("fileChips").innerHTML = state.files.map((f, i) =>
+    `<span class="chip${f.kind === "unknown" ? " bad" : ""}"><b>${esc(f.name)}</b><span class="kind">${esc(KIND_LABEL[f.kind] || f.kind)}</span><button data-i="${i}" title="Remove this file" aria-label="Remove ${esc(f.name)}">&times;</button></span>`
+  ).join("");
+  el("fileChips").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    state.files.splice(parseInt(b.dataset.i, 10), 1); rebuild();
+  }));
+}
+
+function totals(){
+  const t = {};
+  const sim = state.sim, log = state.log;
+  t.pairs = sim ? sim.pairs : (log ? log.pairs : null);
+  t.differingFields = sim ? sim.differing : null;
+  t.totalFields = sim ? sim.fields.length : (log ? log.specColumns : null);
+  t.oldOnlyKeys = 0; t.newOnlyKeys = 0; t.oldOnlyRows = 0; t.newOnlyRows = 0;
+  let sawOld = false, sawNew = false;
+  for (const m of state.missing){
+    if (m.side === "old_only"){ sawOld = true; t.oldOnlyKeys += m.totalKeys; t.oldOnlyRows += m.totalRows; }
+    else if (m.side === "new_only"){ sawNew = true; t.newOnlyKeys += m.totalKeys; t.newOnlyRows += m.totalRows; }
+  }
+  if (!sawOld && log && log.g2Keys != null){ t.oldOnlyKeys = log.g2Keys; t.oldOnlyRows = log.g2Rows; sawOld = true; }
+  if (!sawNew && log && log.g3Keys != null){ t.newOnlyKeys = log.g3Keys; t.newOnlyRows = log.g3Rows; sawNew = true; }
+  t.sawOld = sawOld; t.sawNew = sawNew;
+  t.identicalRows = log ? log.identicalRows : null;
+  t.gxTotal = state.gx.length;
+  t.gxFailed = state.gx.filter(g => g.payload.success === false).length;
+  t.gxChecksFailed = state.gx.reduce((n, g) => n + (g.payload.results || []).filter(r => !r.success).length, 0);
+  t.gxChecks = state.gx.reduce((n, g) => n + (g.payload.results || []).length, 0);
+  return t;
+}
+
+function verdictState(){
+  const t = totals();
+  const problems = [];
+  if (t.differingFields) problems.push(`${t.differingFields} field${t.differingFields === 1 ? "" : "s"} differ`);
+  if (t.oldOnlyKeys) problems.push(`${fmt(t.oldOnlyKeys)} key${t.oldOnlyKeys === 1 ? "" : "s"} only in old`);
+  if (t.newOnlyKeys) problems.push(`${fmt(t.newOnlyKeys)} key${t.newOnlyKeys === 1 ? "" : "s"} only in new`);
+  if (!state.sim && state.samples && state.samples.columns.length){
+    const n = state.samples.columns.length;
+    problems.push(`${n} field${n === 1 ? " has" : "s have"} recorded differences`);
+  }
+  if (t.gxChecksFailed) problems.push(`${t.gxChecksFailed} contract check${t.gxChecksFailed === 1 ? "" : "s"} failed`);
+  const haveEvidence = state.sim || state.samples || state.missing.length || state.gx.length || state.log;
+  return { t, problems, ok: haveEvidence && problems.length === 0 };
+}
+
+function renderVerdict(){
+  const { t, problems, ok } = verdictState();
+  const stamp = problems.length
+    ? `<span class="stamp fail">Differences found</span>`
+    : (ok ? `<span class="stamp pass">Clean</span>` : `<span class="stamp idle">Waiting on files</span>`);
+  el("verdictStamp").innerHTML = stamp;
+  el("stampSlot").innerHTML = problems.length ? esc(problems.join(" \u00b7 ")) : (ok ? "everything you loaded agrees" : "");
+
+  const warn = [];
+  for (const f of state.files) if (f.kind === "unknown") warn.push(`Could not read <b>${esc(f.name)}</b>${f.error ? " \u2014 " + esc(f.error) : ""}. It does not look like output from either script.`);
+  if (state.log) for (const w of state.log.warnings) warn.push(esc(w));
+  el("warnings").innerHTML = warn.length ? `<div class="warnbox">${warn.join("<br>")}</div>` : "";
+
+  const cards = [];
+  const push = (k, v, n, cls) => cards.push(`<div class="stat ${cls || ""}"><div class="k">${k}</div><div class="v">${v}</div><div class="n">${n || ""}</div></div>`);
+
+  if (state.log && state.log.oldRows != null){
+    const delta = state.log.newRows - state.log.oldRows;
+    push("Rows in the new file", fmt(state.log.newRows),
+      delta === 0 ? `same count as the old file` : `old file had ${fmt(state.log.oldRows)} \u00b7 ${delta > 0 ? "+" : "\u2212"}${fmt(Math.abs(delta))}`,
+      delta === 0 ? "is-good" : "is-diff");
+  }
+  if (t.pairs != null) push("Rows compared", fmt(t.pairs), "rows matched on the key in both files");
+  if (t.identicalRows != null && t.pairs){
+    const pct = t.pairs ? (t.identicalRows / t.pairs) * 100 : 0;
+    push("Identical rows", `${pct >= 99.995 && t.identicalRows === t.pairs ? "100" : pct.toFixed(2)}%`, `${fmt(t.identicalRows)} of ${fmt(t.pairs)} match on every field`, t.identicalRows === t.pairs ? "is-good" : "is-diff");
+  }
+  if (t.totalFields != null) push("Fields that differ", `${t.differingFields == null ? "\u2014" : t.differingFields}`, `of ${fmt(t.totalFields)} fields in the layout`, t.differingFields ? "is-diff" : "is-good");
+  if (t.sawOld) push("Only in the old file", fmt(t.oldOnlyKeys), `${fmt(t.oldOnlyRows)} rows dropped out`, t.oldOnlyKeys ? "is-diff" : "is-good");
+  if (t.sawNew) push("Only in the new file", fmt(t.newOnlyKeys), `${fmt(t.newOnlyRows)} rows appeared`, t.newOnlyKeys ? "is-diff" : "is-good");
+  if (!state.sim && state.samples) push("Fields with examples", fmt(state.samples.columns.length), "fields the compare run kept samples for", state.samples.columns.length ? "is-diff" : "is-good");
+  if (t.gxTotal) push("Contract checks", `${fmt(t.gxChecks - t.gxChecksFailed)}/${fmt(t.gxChecks)}`, `passed across ${t.gxTotal} run${t.gxTotal === 1 ? "" : "s"}`, t.gxChecksFailed ? "is-diff" : "is-good");
+  el("stats").innerHTML = cards.join("") || `<div class="stat"><div class="k">Nothing to total yet</div><div class="v">\u2014</div><div class="n">load a results file</div></div>`;
+
+  const meta = [];
+  if (state.log){
+    if (state.log.keyCols) meta.push(`matched on <b>${esc(state.log.keyCols.join(", "))}</b>`);
+    if (state.log.oldPath) meta.push(`old <b>${esc(state.log.oldPath)}</b>`);
+    if (state.log.newPath) meta.push(`new <b>${esc(state.log.newPath)}</b>`);
+    if (state.log.spec) meta.push(`layout <b>${esc(state.log.spec)}</b>`);
+  }
+  el("runmeta").innerHTML = meta.length ? meta.join(" &nbsp;&middot;&nbsp; ") : "";
+}
+
+/* -------------------------- signature ruler ------------------------- */
+function layoutFields(){
+  const widths = {}; let order = null;
+  for (const g of state.gx){
+    const dc = g.payload.delivery_contract;
+    if (dc && dc.field_widths) Object.assign(widths, dc.field_widths);
+    if (dc && Array.isArray(dc.columns) && dc.columns.length) order = dc.columns;
+  }
+  const simByName = new Map((state.sim ? state.sim.fields : []).map(f => [f.column, f]));
+  if (!order && state.sim) order = state.sim.fields.map(f => f.column);
+  if (!order) return null;
+  const known = Object.keys(widths).length > 0;
+  const segs = order.map(name => {
+    const s = simByName.get(name);
+    return { name, width: known ? (widths[name] || 1) : 1, kind: s ? s.kind : "", mismatch: s ? s.mismatch : null, pairs: s ? s.pairs : null };
+  });
+  return { segs, known, total: segs.reduce((n, s) => n + s.width, 0) };
+}
+
+function renderRuler(){
+  const lay = layoutFields();
+  const block = el("rulerBlock");
+  if (!lay || !lay.segs.length){ block.hidden = true; el("ruler").innerHTML = ""; el("ticks").innerHTML = ""; return; }
+  block.hidden = false;
+  el("ruler").innerHTML = lay.segs.map(s => {
+    const cls = s.mismatch == null ? "unknown" : (s.mismatch > 0 ? "diff" : "");
+    const tip = `${s.name}${s.kind ? " \u00b7 " + s.kind : ""}${lay.known ? " \u00b7 " + s.width + " chars" : ""}\n` +
+      (s.mismatch == null ? "no comparison loaded for this field" :
+        s.mismatch > 0 ? `${s.mismatch.toLocaleString()} of ${s.pairs.toLocaleString()} rows differ` : "every compared row agrees");
+    return `<div class="seg ${cls}" style="flex-grow:${s.width}" data-tip="${esc(tip)}"></div>`;
+  }).join("");
+  el("ticks").innerHTML = lay.known
+    ? `<span>char 1</span><span>${fmt(lay.total)} chars wide \u00b7 ${lay.segs.length} fields</span>`
+    : `<span>field 1</span><span>${lay.segs.length} fields \u00b7 equal widths (load a gx2 json for true widths)</span>`;
+  el("rulerNote").innerHTML = lay.known
+    ? "Each block is one fixed-width field, sized by its real character width. Red means at least one compared row disagreed there."
+    : "Field widths were not in the files you loaded, so every block is the same size. Red means at least one compared row disagreed there.";
+  const tip = el("tip");
+  el("ruler").querySelectorAll(".seg").forEach(seg => {
+    seg.addEventListener("mousemove", e => {
+      tip.textContent = seg.dataset.tip;
+      tip.style.display = "block";
+      tip.style.left = Math.min(e.clientX + 14, window.innerWidth - 300) + "px";
+      tip.style.top = (e.clientY + 18) + "px";
+    });
+    seg.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+  });
+}
+
+/* ------------------------------- tabs ------------------------------- */
+let activeTab = null;
+function renderTabs(){
+  const defs = [
+    { id:"fields",  label:"Field agreement", count: state.sim ? state.sim.fields.length : null },
+    { id:"samples", label:"What changed",    count: state.samples ? state.samples.columns.length : null },
+    { id:"missing", label:"Rows on one side only", count: state.missing.length ? state.missing.reduce((n, m) => n + m.totalKeys, 0) : null },
+    { id:"gx",      label:"Contract checks", count: state.gx.length ? state.gx.reduce((n, g) => n + g.payload.results.length, 0) : null },
+    { id:"help",    label:"How to read this", count:null }
+  ];
+  if (!activeTab || !defs.some(d => d.id === activeTab && (d.count != null || d.id === "help"))){
+    const first = defs.find(d => d.count != null);
+    activeTab = first ? first.id : "help";
+  }
+  el("tabs").innerHTML = defs.map(d =>
+    `<button class="tab" role="tab" data-tab="${d.id}" aria-selected="${d.id === activeTab}">${d.label}${d.count != null ? ` <span class="count">${fmt(d.count)}</span>` : ""}</button>`
+  ).join("");
+  el("tabs").querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => { activeTab = b.dataset.tab; renderTabs(); }));
+  defs.forEach(d => el("panel-" + d.id).classList.toggle("on", d.id === activeTab));
+}
+function goTab(id){ activeTab = id; renderTabs(); }
+
+/* -------------------------- field agreement ------------------------- */
+let fieldSort = { key:"mismatch", dir:-1 }, fieldOnlyDiff = false, fieldQuery = "";
+function renderFields(){
+  const p = el("panel-fields");
+  if (!state.sim){
+    p.innerHTML = emptyState("g1_column_similarity.csv", "Every field in the layout, with how many matched rows agreed on it.");
+    return;
+  }
+  const sim = state.sim;
+  let rows = sim.fields.slice();
+  if (fieldOnlyDiff) rows = rows.filter(f => f.mismatch > 0);
+  if (fieldQuery) rows = rows.filter(f => f.column.toLowerCase().includes(fieldQuery) || (f.kind || "").toLowerCase().includes(fieldQuery));
+  const dir = fieldSort.dir;
+  rows.sort((a, b) => {
+    const k = fieldSort.key;
+    if (k === "column" || k === "kind") return String(a[k]).localeCompare(String(b[k])) * dir;
+    if (k === "pct"){ return ((a.pairs ? a.match / a.pairs : 1) - (b.pairs ? b.match / b.pairs : 1)) * dir; }
+    return (a[k] - b[k]) * dir || String(a.column).localeCompare(String(b.column));
+  });
+  const clean = sim.fields.length - sim.differing;
+  const th = (key, label, cls) => `<th class="sortable ${cls || ""}" data-sort="${key}">${label}${fieldSort.key === key ? (dir < 0 ? " \u2193" : " \u2191") : ""}</th>`;
+
+  p.innerHTML = `
+    <h3 class="sec">Field agreement across matched rows</h3>
+    <p class="note">${fmt(clean)} of ${fmt(sim.fields.length)} fields agree on every one of the ${fmt(sim.pairs)} rows that matched on the key.
+      ${sim.differing ? `${fmt(sim.differing)} field${sim.differing === 1 ? " needs" : "s need"} a look.` : "Nothing disagrees."}</p>
+    <div class="toolbar">
+      <input type="search" id="fieldSearch" placeholder="filter fields" value="${esc(fieldQuery)}">
+      <label class="check"><input type="checkbox" id="onlyDiff" ${fieldOnlyDiff ? "checked" : ""}> only fields that differ</label>
+      <span class="eyebrow">showing ${fmt(rows.length)}</span>
+    </div>
+    <div class="tablewrap"><table>
+      <thead><tr>${th("column","Field")}${th("kind","Type")}${th("match","Rows agree","num")}${th("mismatch","Rows differ","num")}${th("pct","Agreement","num")}<th></th></tr></thead>
+      <tbody>${rows.map(f => {
+        const pct = f.pairs ? (f.match / f.pairs) * 100 : 100;
+        const label = f.mismatch === 0 ? "100%" : (pct > 99.99 ? pct.toFixed(4) : pct.toFixed(2)) + "%";
+        const hasSample = state.samples && state.samples.columns.some(c => c.column === f.column);
+        return `<tr>
+          <td>${esc(f.column)}</td>
+          <td style="color:var(--ink-faint)">${esc(f.kind)}</td>
+          <td class="num">${fmt(f.match)}</td>
+          <td class="num ${f.mismatch ? "diffv" : ""}">${f.mismatch ? fmt(f.mismatch) : "\u2014"}</td>
+          <td class="num barcell ${f.mismatch ? "" : "okv"}"><span class="fill" style="width:${f.mismatch ? Math.max(8, Math.min(100, (f.mismatch / (f.pairs || 1)) * 400)) : 0}%"></span><span>${label}</span></td>
+          <td>${hasSample ? `<button class="btn ghost" style="padding:2px 8px;font-size:11px" data-jump="${esc(f.column)}">examples</button>` : ""}</td>
+        </tr>`;
+      }).join("")}</tbody>
+    </table></div>`;
+
+  el("fieldSearch").addEventListener("input", e => { fieldQuery = e.target.value.toLowerCase(); renderFields(); const i = el("fieldSearch"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); });
+  el("onlyDiff").addEventListener("change", e => { fieldOnlyDiff = e.target.checked; renderFields(); });
+  p.querySelectorAll("th.sortable").forEach(h => h.addEventListener("click", () => {
+    const k = h.dataset.sort;
+    fieldSort = { key:k, dir: fieldSort.key === k ? -fieldSort.dir : (k === "column" || k === "kind" ? 1 : -1) };
+    renderFields();
+  }));
+  p.querySelectorAll("[data-jump]").forEach(b => b.addEventListener("click", () => { openSample = b.dataset.jump; goTab("samples"); renderSamples(); }));
+}
+
+/* ----------------------------- samples ------------------------------ */
+let openSample = null, showSpaces = false;
+function renderSamples(){
+  const p = el("panel-samples");
+  if (!state.samples){
+    p.innerHTML = emptyState("g1_mismatch_samples.txt", "Side-by-side examples of the values that disagree, with the changed characters marked.");
+    return;
+  }
+  const cols = state.samples.columns;
+  if (!cols.length){
+    p.innerHTML = `<h3 class="sec">What actually changed</h3><div class="empty">${esc(state.samples.file)} has no examples in it \u2014 nothing disagreed.</div>`;
+    return;
+  }
+  const most = cols.reduce((n, c) => Math.max(n, c.samples.length), 0);
+  p.innerHTML = `
+    <h3 class="sec">What actually changed</h3>
+    <p class="note">${fmt(cols.length)} field${cols.length === 1 ? "" : "s"} with differences, up to ${fmt(most)} example${most === 1 ? "" : "s"} each. Highlighted characters are the part that moved.</p>
+    <div class="toolbar"><label class="check"><input type="checkbox" id="showSpaces" ${showSpaces ? "checked" : ""}> show spaces as \u00b7</label></div>
+    ${cols.map(c => `
+      <details class="col" ${openSample === c.column ? "open" : ""} data-col="${esc(c.column)}">
+        <summary><span class="cname">${esc(c.column)}</span><span class="cmeta">${c.samples.length} example${c.samples.length === 1 ? "" : "s"}</span></summary>
+        ${c.samples.map(s => {
+          const d = diffSpans(s.old, s.new);
+          return `<div class="sample">
+            <div class="key">key ${esc(s.key)}</div>
+            <div class="vals">
+              <div class="lab">old</div><div class="val">${sideHtml(d.a, s.old)}</div>
+              <div class="lab">new</div><div class="val">${sideHtml(d.b, s.new)}</div>
+            </div>
+          </div>`;
+        }).join("")}
+      </details>`).join("")}`;
+  el("showSpaces").addEventListener("change", e => { showSpaces = e.target.checked; renderSamples(); });
+  if (openSample){
+    const target = openSample;
+    openSample = null;
+    const safe = (window.CSS && CSS.escape) ? CSS.escape(target) : target.replace(/"/g, '\\"');
+    const node = p.querySelector(`details[data-col="${safe}"]`);
+    const calm = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (node && node.scrollIntoView) node.scrollIntoView({ block:"nearest", behavior: calm ? "auto" : "smooth" });
+  }
+}
+function vis(s){ return showSpaces ? esc(s).replace(/ /g, "\u00b7") : esc(s); }
+function sideHtml(parts, whole){
+  if (whole === "" || whole == null) return `<span class="blank">(empty)</span>`;
+  const [pre, mid, post] = parts;
+  return `${vis(pre)}${mid ? `<mark>${vis(mid)}</mark>` : ""}${vis(post)}`;
+}
+
+/* --------------------------- missing keys --------------------------- */
+const missingUi = {};
+function renderMissing(){
+  const p = el("panel-missing");
+  if (!state.missing.length){
+    p.innerHTML = emptyState("g2_missing_from_new.txt / g3_missing_from_old.txt", "The keys that exist on only one side, so you can see exactly which rows appeared or vanished.");
+    return;
+  }
+  p.innerHTML = state.missing.map((m, i) => {
+    const ui = missingUi[m.file] || (missingUi[m.file] = { q:"", limit:200 });
+    const title = m.side === "old_only" ? "In the old file, gone from the new one"
+      : m.side === "new_only" ? "In the new file, not in the old one"
+      : "Keys on one side only";
+    const rows = ui.q ? m.rows.filter(r => r.key.join("|").toLowerCase().includes(ui.q)) : m.rows;
+    const shown = rows.slice(0, ui.limit);
+    if (!m.rows.length){
+      return `<div style="margin-bottom:22px"><h3 class="sec">${title}</h3><p class="note">${esc(m.file)}</p><div class="empty">Nothing here \u2014 every key on this side has a partner.</div></div>`;
+    }
+    return `<div style="margin-bottom:26px" data-mfile="${esc(m.file)}">
+      <h3 class="sec">${title}</h3>
+      <p class="note">${fmt(m.totalKeys)} key${m.totalKeys === 1 ? "" : "s"} covering ${fmt(m.totalRows)} row${m.totalRows === 1 ? "" : "s"} &middot; matched on ${esc(m.keyCols.join(", "))} &middot; <span style="font-family:var(--mono);font-size:12px">${esc(m.file)}</span></p>
+      <div class="toolbar">
+        <input type="search" data-q="${i}" placeholder="filter keys" value="${esc(ui.q)}">
+        <span class="eyebrow">showing ${fmt(shown.length)} of ${fmt(rows.length)}</span>
+        <button class="btn ghost" style="padding:5px 10px;font-size:11.5px" data-copy="${i}">Copy all keys</button>
+      </div>
+      <div class="tablewrap"><table>
+        <thead><tr><th class="num">#</th>${m.keyCols.map(c => `<th>${esc(c)}</th>`).join("")}<th class="num">Rows</th></tr></thead>
+        <tbody>${shown.map((r, n) => `<tr><td class="num" style="color:var(--ink-faint)">${n + 1}</td>${r.key.map(v => `<td>${esc(v)}</td>`).join("")}<td class="num">${fmt(r.count)}</td></tr>`).join("")}</tbody>
+      </table></div>
+      ${rows.length > shown.length ? `<button class="btn ghost more" data-more="${i}">Show 200 more</button>` : ""}
+    </div>`;
+  }).join("");
+
+  p.querySelectorAll("[data-q]").forEach(inp => inp.addEventListener("input", e => {
+    const m = state.missing[parseInt(inp.dataset.q, 10)];
+    missingUi[m.file].q = e.target.value.toLowerCase();
+    missingUi[m.file].limit = 200;
+    renderMissing();
+    const again = el("panel-missing").querySelector(`[data-q="${inp.dataset.q}"]`);
+    if (again){ again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
+  }));
+  p.querySelectorAll("[data-more]").forEach(b => b.addEventListener("click", () => {
+    const m = state.missing[parseInt(b.dataset.more, 10)];
+    missingUi[m.file].limit += 200; renderMissing();
+  }));
+  p.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", () => {
+    const m = state.missing[parseInt(b.dataset.copy, 10)];
+    const text = [m.keyCols.join("\t") + "\tROW_COUNT"].concat(m.rows.map(r => r.key.join("\t") + "\t" + r.count)).join("\n");
+    navigator.clipboard.writeText(text).then(() => { b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy all keys", 1400); });
+  }));
+}
+
+/* -------------------------- contract checks ------------------------- */
+const gxUi = {};
+function renderGx(){
+  const p = el("panel-gx");
+  if (!state.gx.length){
+    p.innerHTML = emptyState("gx1 / gx2 result .json", "The Great Expectations run: which checks passed, which failed, and what the data actually looked like.");
+    return;
+  }
+  p.innerHTML = state.gx.map((g, i) => {
+    const pay = g.payload;
+    const ui = gxUi[g.file] || (gxUi[g.file] = { failOnly: (pay.results || []).some(r => !r.success) });
+    const failed = (pay.results || []).filter(r => !r.success);
+    const list = ui.failOnly ? failed : (pay.results || []).slice().sort((a, b) => (a.success === b.success) ? 0 : (a.success ? 1 : -1));
+    const cp = pay.checkpoint === "gx1_extract_schema" ? "GX1 &middot; raw extract schema"
+      : pay.checkpoint === "gx2_final_table" ? "GX2 &middot; final delivery table" : esc(pay.checkpoint);
+    const when = pay.validated_at_utc ? new Date(pay.validated_at_utc).toLocaleString() : "";
+    const where = pay.table ? `table ${esc(pay.table)}`
+      : (pay.extracts ? Object.keys(pay.extracts).map(esc).join(", ") : "");
+    return `<div class="gxcard">
+      <div class="gxhead">
+        <div>
+          <div class="who">${esc(pay.pipeline || "pipeline")} &middot; ${cp}</div>
+          <div class="meta">${when}${where ? " &middot; " + where : ""}${pay.gx_version ? " &middot; gx " + esc(pay.gx_version) : ""} &middot; ${esc(g.file)}</div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <span class="pill ${pay.success ? "pass" : "fail"}">${pay.success ? "all checks passed" : failed.length + " failed"}</span>
+          ${failed.length ? `<label class="check"><input type="checkbox" data-failonly="${i}" ${ui.failOnly ? "checked" : ""}> failures only</label>` : ""}
+        </div>
+      </div>
+      ${list.map(r => gxRowHtml(r)).join("") || `<div class="gxrow passed"><div class="status">\u2014</div><div><div class="name">Nothing to show</div></div></div>`}
+    </div>`;
+  }).join("");
+  p.querySelectorAll("[data-failonly]").forEach(cb => cb.addEventListener("change", () => {
+    const g = state.gx[parseInt(cb.dataset.failonly, 10)];
+    gxUi[g.file].failOnly = cb.checked; renderGx();
+  }));
+}
+
+function gxRowHtml(r){
+  const obs = r.observed;
+  let body = "";
+  if (obs && typeof obs === "object" && !Array.isArray(obs) && ("actual_columns" in obs || "missing_columns" in obs)){
+    const missing = obs.missing_columns || [];
+    const actual = obs.actual_columns || [];
+    body = missing.length
+      ? `<div class="obs">missing ${missing.length} of the columns the contract expects:<div class="cols">${missing.map(c => `<code>${esc(c)}</code>`).join("")}</div></div>`
+      : `<div class="obs">all expected columns present &middot; ${actual.length} column${actual.length === 1 ? "" : "s"} in the source</div>`;
+  } else if (obs && typeof obs === "object" && "row_count" in obs){
+    body = `<div class="obs">${fmt(obs.row_count)} rows${obs.table ? ` in ${esc(obs.table)}` : ""}${obs.path ? ` in ${esc(obs.path)}` : ""}</div>`;
+  } else if (obs && typeof obs === "object" && "error" in obs){
+    body = `<div class="obs"><pre>${esc(obs.error)}</pre></div>`;
+  } else if (typeof obs === "number"){
+    const isRowCount = /row_count|has_rows/i.test(r.expectation);
+    body = `<div class="obs">${isRowCount ? fmt(obs) + " row" + (obs === 1 ? "" : "s") + " in the table"
+      : (obs === 0 ? "no rows break this rule" : fmt(obs) + " row" + (obs === 1 ? "" : "s") + " break this rule")}</div>`;
+  } else if (obs != null && typeof obs === "object"){
+    body = `<div class="obs"><pre>${esc(JSON.stringify(obs, null, 2))}</pre></div>`;
+  } else if (obs != null && String(obs).length){
+    body = `<div class="obs">${esc(String(obs))}</div>`;
+  }
+  return `<div class="gxrow ${r.success ? "passed" : "failed"}">
+    <div class="status">${r.success ? "PASS" : "FAIL"}</div>
+    <div>
+      <div class="name">${esc(r.expectation)}</div>
+      ${r.details ? `<div class="det">${esc(r.details)}</div>` : ""}
+      ${body}
+    </div>
+  </div>`;
+}
+
+/* -------------------------------- help ------------------------------ */
+function renderHelp(){
+  el("panel-help").innerHTML = `
+    <h3 class="sec">How to read this</h3>
+    <p class="note">Two scripts feed this page. <b>compare_txt.py</b> lines up the old delivery file against the new one, row by row, using a key.
+      <b>gx_runner.py</b> checks the data against the pipeline's contract. Drop in any mix of their outputs; sections you have no file for stay empty.</p>
+    <ul class="keydefs">
+      <li><b>Rows compared</b>The rows whose key showed up in both files. Only these can be compared field by field. The compare script calls this G1.</li>
+      <li><b>Only in the old file</b>Keys the old file had and the new one does not \u2014 rows the new pipeline dropped. Called G2.</li>
+      <li><b>Only in the new file</b>Keys that showed up only in the new run \u2014 rows the new pipeline added. Called G3.</li>
+      <li><b>Field agreement</b>For matched rows, how often each fixed-width field held the exact same trimmed value on both sides.</li>
+      <li><b>Contract checks</b>GX1 looks at the raw extract before dbt runs. GX2 looks at the finished delivery table: right columns, has rows, values in the right format.</li>
+    </ul>
+    <p class="note" style="margin-top:20px">File names decide which side is which for the missing-key lists, so keep <code>g2</code> / <code>g3</code> in them.
+      To get the row counts and the identical-row percentage, save the compare script's console output: <code>python compare_txt.py old.txt new.txt ... | tee compare.log</code> and drop that in too.</p>`;
+}
+
+function emptyState(file, why){
+  return `<div class="empty"><div style="margin-bottom:6px">${esc(why)}</div>Drop <code>${esc(file)}</code> in to fill this section.</div>`;
+}
+
+/* ---------------------------- copy summary -------------------------- */
+function copySummary(){
+  const { t, problems } = verdictState();
+  const lines = [];
+  lines.push(problems.length ? "Delivery QC: differences found" : "Delivery QC: clean");
+  if (state.log && state.log.oldRows != null) lines.push(`Rows: ${fmt(state.log.oldRows)} old -> ${fmt(state.log.newRows)} new`);
+  if (t.pairs != null) lines.push(`Rows matched on key: ${fmt(t.pairs)}`);
+  if (t.identicalRows != null) lines.push(`Identical rows: ${fmt(t.identicalRows)}`);
+  if (t.sawOld) lines.push(`Keys only in old: ${fmt(t.oldOnlyKeys)} (${fmt(t.oldOnlyRows)} rows)`);
+  if (t.sawNew) lines.push(`Keys only in new: ${fmt(t.newOnlyKeys)} (${fmt(t.newOnlyRows)} rows)`);
+  if (state.sim){
+    lines.push(`Fields differing: ${state.sim.differing} of ${state.sim.fields.length}`);
+    state.sim.fields.filter(f => f.mismatch > 0).sort((a, b) => b.mismatch - a.mismatch).slice(0, 10)
+      .forEach(f => lines.push(`  - ${f.column}: ${fmt(f.mismatch)} of ${fmt(f.pairs)} rows differ`));
+  }
+  for (const g of state.gx){
+    const failed = (g.payload.results || []).filter(r => !r.success);
+    lines.push(`${g.payload.pipeline} ${g.payload.checkpoint}: ${failed.length ? failed.length + " failed" : "passed"}`);
+    failed.slice(0, 10).forEach(r => lines.push(`  - ${r.expectation} (observed ${typeof r.observed === "object" ? JSON.stringify(r.observed).slice(0, 120) : r.observed})`));
+  }
+  const btn = el("copyBtn");
+  navigator.clipboard.writeText(lines.join("\n")).then(
+    () => { btn.textContent = "Summary copied"; setTimeout(() => btn.textContent = "Copy summary", 1600); },
+    () => { btn.textContent = "Copy blocked by browser"; setTimeout(() => btn.textContent = "Copy summary", 1600); }
+  );
+}
+
+/* ------------------------------- boot ------------------------------- */
+document.querySelector(".sprockets").innerHTML = new Array(26).fill("<i></i>").join("");
+render();
+</script>
+</body>
+</html>
