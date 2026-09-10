@@ -1,0 +1,2567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RETRO Platform — Three Stages, Two Checkpoints</title>
+<style>
+:root{
+  --paper:#F2F4F7; --ink:#0E1B2C; --muted:#4A5A6E;
+  --navy:#1D3A6B; --navy-deep:#12294E;
+  --pass:#177C53; --pass-bg:#E4F2EB;
+  --warn:#B07A1E; --warn-bg:#F7EDD8;
+  --legacy:#A15B2E; --legacy-bg:#F4EBE2;
+  --bad:#A33A2E; --bad-bg:#F8E1DC;
+  --gold:#B98A2B; --gold-bg:#F6EBD2;
+  --silver:#7A8AA0; --silver-bg:#E9EDF3;
+  --line:#C9D3DF; --panel:#FFFFFF;
+  --term:#0E1B2C; --term-ink:#D9E3F0;
+  /* System stacks stand in for the brand faces (Archivo / Public Sans / IBM
+     Plex Mono) -- the Artifact CSP blocks webfont CDNs, so distinction here
+     comes from weight, tracking and case, not a linked font file. */
+  --mono:ui-monospace,"Cascadia Code","Segoe UI Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+  --sans:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --disp:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--sans);background:var(--paper);color:var(--ink);font-size:16px;line-height:1.5;overflow:hidden}
+::selection{background:var(--navy);color:#fff}
+button{font:inherit}
+
+.progress{position:fixed;top:0;left:0;height:3px;background:var(--navy);width:0;z-index:50;transition:width .25s ease}
+.footerbar{position:fixed;bottom:0;left:0;right:0;z-index:40;display:flex;align-items:center;justify-content:space-between;padding:10px 24px;font-family:var(--mono);font-size:12px;color:var(--muted);background:linear-gradient(to top,var(--paper) 60%,transparent);pointer-events:none}
+.footerbar .crumb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}
+.footerbar .nav{display:flex;align-items:center;gap:12px;pointer-events:auto}
+.navbtn{font-family:var(--mono);font-size:13px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer}
+.navbtn:hover{border-color:var(--navy);color:var(--navy)}
+.navbtn:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.counter{min-width:56px;text-align:center}
+
+.slide{display:none}
+.slide.active{display:flex;position:fixed;inset:0;overflow-y:auto;padding:50px 58px 76px;animation:fadein .35s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.slide.active{animation:none}.progress{transition:none}}
+.inner{margin:auto;width:100%;max-width:1190px}
+
+.eyebrow{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--navy);margin-bottom:14px}
+.eyebrow .dim{color:var(--muted);font-weight:500}
+h1{font-family:var(--disp);font-weight:800;font-size:clamp(34px,4.6vw,56px);line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
+h2{font-family:var(--disp);font-weight:800;font-size:clamp(24px,2.9vw,35px);line-height:1.12;letter-spacing:-.015em;margin-bottom:16px;text-wrap:balance}
+h3{font-family:var(--disp);font-weight:700;font-size:16.5px;margin-bottom:6px}
+.lead{font-size:clamp(16px,1.6vw,19px);color:var(--muted);max-width:66ch}
+p{max-width:72ch}
+.small{font-size:13.5px;color:var(--muted)}
+strong{font-weight:700;color:var(--ink)}
+.mono{font-family:var(--mono)}
+code{font-family:var(--mono);font-size:.86em;background:#E6EBF1;border-radius:4px;padding:1px 5px}
+
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.card.pass{border-color:var(--pass);background:var(--pass-bg)}
+.card.bad{border-color:var(--bad);background:var(--bad-bg)}
+ul.tight{list-style:none;margin-top:8px}
+ul.tight li{padding-left:18px;position:relative;margin-bottom:8px;font-size:14.5px}
+ul.tight li::before{content:'';position:absolute;left:2px;top:.6em;width:7px;height:2px;background:var(--navy)}
+.note{border-left:3px solid var(--warn);background:var(--warn-bg);border-radius:0 8px 8px 0;padding:10px 14px;font-size:13.5px;margin-top:14px}
+.note.green{border-color:var(--pass);background:var(--pass-bg)}
+.note.red{border-color:var(--bad);background:var(--bad-bg)}
+.mt8{margin-top:8px}.mt14{margin-top:14px}.mt20{margin-top:20px}.mt28{margin-top:28px}
+.grid-2r{display:grid;gap:16px}
+
+.ic{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic.big{width:34px;height:34px}
+.ic.sm{width:18px;height:18px}
+
+.btn{font-family:var(--mono);font-size:12.5px;font-weight:600;border:1px solid var(--navy);color:var(--navy);background:#fff;border-radius:8px;padding:8px 16px;cursor:pointer}
+.btn:hover{background:var(--navy);color:#fff}
+.btn:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:disabled:hover{background:#fff;color:var(--navy)}
+.btn.green{border-color:var(--pass);color:var(--pass);background:var(--pass-bg)}
+.btn.green:hover{background:var(--pass);color:#fff}
+
+/* ---------- slide 1: the hero ----------
+   Entrance is CSS keyframes off .slide.active, so nothing needs JS to be visible.
+   JS only adds .built afterwards, which drops the animations so the question
+   states can transition freely. If JS never runs, the hero still renders. */
+#hero{--ho:cubic-bezier(.22,.75,.3,1)}
+@keyframes heroUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes heroPop{from{opacity:0;transform:scale(.92) translateY(8px)}to{opacity:1;transform:none}}
+@keyframes heroDraw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes heroPing{0%,100%{box-shadow:0 0 0 0 rgba(29,58,107,0)}45%{box-shadow:0 0 0 9px rgba(29,58,107,.13)}}
+
+.heroline{display:block}
+.heroline .q{color:var(--muted);font-weight:800}
+.slide.active #hero:not(.built) .heroline:nth-child(1){animation:heroUp .55s var(--ho) .10s both}
+.slide.active #hero:not(.built) .heroline:nth-child(2){animation:heroUp .55s var(--ho) .85s both}
+.slide.active #hero:not(.built) .heroline:nth-child(3){animation:heroUp .55s var(--ho) 1.60s both}
+
+.heroflow{
+  position:relative;display:flex;align-items:center;justify-content:center;
+  flex-wrap:wrap;margin-top:30px;padding-bottom:98px;
+}
+.hnode{
+  flex:none;border:1.5px solid var(--navy);background:var(--panel);border-radius:14px;
+  padding:15px 14px;text-align:center;position:relative;cursor:default;
+  transition:opacity .4s var(--ho),border-color .4s var(--ho),background .4s var(--ho),transform .3s var(--ho);
+}
+.hstage{width:196px}
+.hcp{width:140px;background:#E7EDF6}
+.hnode .hno{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:var(--muted);display:block}
+.hnode .ht{font-family:var(--disp);font-weight:800;font-size:16px;display:block;margin-top:3px;letter-spacing:-.01em}
+.hnode .hs{display:block;font-size:11px;color:var(--muted);margin-top:4px;line-height:1.3}
+.hcp .ht{font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:.06em;color:var(--navy)}
+.hcp .ic{display:block;width:20px;height:20px;margin:0 auto 4px;color:var(--navy)}
+
+.slide.active #hero:not(.built) .hnode[data-n="s1"]{animation:heroPop .5s var(--ho) .26s both, heroPing .7s ease 1.72s}
+.slide.active #hero:not(.built) .hnode[data-n="s2"]{animation:heroPop .5s var(--ho) .40s both, heroPing .7s ease 1.98s}
+.slide.active #hero:not(.built) .hnode[data-n="s3"]{animation:heroPop .5s var(--ho) .54s both, heroPing .7s ease 2.24s}
+.slide.active #hero:not(.built) .hnode[data-n="cp1"]{animation:heroPop .5s var(--ho) 1.00s both, heroPing .7s ease 1.85s}
+.slide.active #hero:not(.built) .hnode[data-n="cp2"]{animation:heroPop .5s var(--ho) 1.14s both, heroPing .7s ease 2.11s}
+
+.harrow{
+  flex:none;width:44px;height:2px;background:var(--line);position:relative;
+  transform-origin:left;transition:background .4s var(--ho),opacity .4s var(--ho);
+}
+.harrow::after{
+  content:'';position:absolute;right:-1px;top:-4px;
+  border-left:7px solid var(--line);border-top:5px solid transparent;border-bottom:5px solid transparent;
+  transition:border-left-color .4s var(--ho);
+}
+.slide.active #hero:not(.built) .harrow:nth-of-type(1){animation:heroDraw .3s var(--ho) 1.72s both}
+.slide.active #hero:not(.built) .harrow:nth-of-type(2){animation:heroDraw .3s var(--ho) 1.85s both}
+.slide.active #hero:not(.built) .harrow:nth-of-type(3){animation:heroDraw .3s var(--ho) 1.98s both}
+.slide.active #hero:not(.built) .harrow:nth-of-type(4){animation:heroDraw .3s var(--ho) 2.11s both}
+
+/* the branch that sprouts when you ask "something new" */
+.hsprout{
+  position:absolute;top:100%;left:50%;transform:translateX(-50%);
+  margin-top:14px;width:186px;
+  border:1.5px dashed var(--pass);background:var(--pass-bg);border-radius:12px;
+  padding:9px 12px;text-align:center;
+  opacity:0;transform:translateX(-50%) translateY(-8px);
+  transition:opacity .4s var(--ho) .18s,transform .4s var(--ho) .18s;
+}
+.hsprout .ht{font-family:var(--disp);font-weight:700;font-size:13px;color:var(--pass);display:block}
+.hsprout .hs{font-size:10.5px;color:var(--pass);display:block;margin-top:2px}
+.hsprout::before{
+  content:'';position:absolute;bottom:100%;left:50%;width:2px;height:14px;
+  background:var(--pass);transform:scaleY(0);transform-origin:bottom;
+  transition:transform .3s var(--ho) .1s;
+}
+.heroflow[data-q="new"] .hsprout{opacity:1;transform:translateX(-50%) translateY(0)}
+.heroflow[data-q="new"] .hsprout::before{transform:scaleY(1)}
+
+/* ---- question states ---- */
+.heroflow[data-q="source"] .hnode[data-n="cp1"]{border-color:var(--warn);background:var(--warn-bg)}
+.heroflow[data-q="source"] .hnode[data-n="cp1"] .ht,
+.heroflow[data-q="source"] .hnode[data-n="cp1"] .ic{color:var(--warn)}
+.heroflow[data-q="source"] .hnode[data-n="s2"],
+.heroflow[data-q="source"] .hnode[data-n="cp2"],
+.heroflow[data-q="source"] .hnode[data-n="s3"]{opacity:.28}
+.heroflow[data-q="source"] .harrow:nth-of-type(2),
+.heroflow[data-q="source"] .harrow:nth-of-type(3),
+.heroflow[data-q="source"] .harrow:nth-of-type(4){opacity:.28}
+
+.heroflow[data-q="break"] .hnode[data-n="s1"]{border-color:var(--warn);background:var(--warn-bg)}
+.heroflow[data-q="break"] .hnode[data-n="s1"] .ht{color:var(--warn)}
+.heroflow[data-q="break"] .hnode[data-n="cp1"]{opacity:.28}
+.heroflow[data-q="break"] .harrow:nth-of-type(1),
+.heroflow[data-q="break"] .harrow:nth-of-type(2){opacity:.28}
+.heroflow[data-q="break"] .hnode[data-n="s2"],
+.heroflow[data-q="break"] .hnode[data-n="cp2"],
+.heroflow[data-q="break"] .hnode[data-n="s3"]{border-color:var(--pass);background:var(--pass-bg)}
+.heroflow[data-q="break"] .hnode[data-n="s2"] .ht,
+.heroflow[data-q="break"] .hnode[data-n="s3"] .ht,
+.heroflow[data-q="break"] .hnode[data-n="cp2"] .ht,
+.heroflow[data-q="break"] .hnode[data-n="cp2"] .ic{color:var(--pass)}
+.heroflow[data-q="break"] .harrow:nth-of-type(3),
+.heroflow[data-q="break"] .harrow:nth-of-type(4){background:var(--pass)}
+.heroflow[data-q="break"] .harrow:nth-of-type(3)::after,
+.heroflow[data-q="break"] .harrow:nth-of-type(4)::after{border-left-color:var(--pass)}
+
+.heroflow[data-q="new"] .hnode[data-n="cp2"]{border-color:var(--pass);background:var(--pass-bg)}
+.heroflow[data-q="new"] .hnode[data-n="cp2"] .ht,
+.heroflow[data-q="new"] .hnode[data-n="cp2"] .ic{color:var(--pass)}
+.heroflow[data-q="new"] .hnode[data-n="s1"],
+.heroflow[data-q="new"] .hnode[data-n="cp1"],
+.heroflow[data-q="new"] .hnode[data-n="s2"]{opacity:.34}
+.heroflow[data-q="new"] .harrow:nth-of-type(1),
+.heroflow[data-q="new"] .harrow:nth-of-type(2),
+.heroflow[data-q="new"] .harrow:nth-of-type(3){opacity:.34}
+
+/* ---- the questions ---- */
+.qrow{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.qlead{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-right:2px}
+.qchip{
+  font-family:var(--sans);font-size:13.5px;font-weight:600;
+  border:1.5px solid var(--line);background:var(--panel);color:var(--ink);
+  border-radius:22px;padding:9px 17px;cursor:pointer;
+  transition:border-color .2s,background .2s,color .2s,transform .16s;
+}
+.qchip:hover{border-color:var(--navy);transform:translateY(-2px)}
+.qchip:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.qchip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.slide.active #hero:not(.built) .qrow{animation:heroUp .5s var(--ho) 2.45s both}
+.hanswer{
+  margin:16px auto 0;max-width:70ch;text-align:center;font-size:15px;line-height:1.5;
+  color:var(--muted);min-height:3em;transition:opacity .25s var(--ho);
+}
+.hanswer strong{color:var(--ink)}
+.slide.active #hero:not(.built) .hanswer{animation:heroUp .5s var(--ho) 2.6s both}
+@media (prefers-reduced-motion:reduce){#hero *{animation:none !important}}
+@media (max-width:980px){
+  .heroflow{flex-direction:column;padding-bottom:0}
+  .hstage,.hcp{width:100%;max-width:280px}
+  .harrow{width:2px;height:26px;transform:none !important;animation:none !important}
+  .harrow::after{right:-4px;top:auto;bottom:-1px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid var(--line);border-bottom:none}
+  .hsprout{position:static;transform:none;width:100%;max-width:280px;margin:14px auto 0}
+  .hsprout::before{display:none}
+}
+
+/* ---------- scenes / actors ---------- */
+.scene{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0}
+.actor{background:var(--panel);border:1.5px solid var(--navy);border-radius:12px;padding:12px 14px;text-align:center;min-width:112px;transition:all .3s ease;position:relative}
+.actor .ic{display:block;margin:0 auto 6px;color:var(--navy)}
+.actor .t{font-family:var(--disp);font-weight:700;font-size:13px;line-height:1.2}
+.actor .s{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}
+.actor.gate{border-color:var(--pass);background:var(--pass-bg)}
+.actor.gate .ic,.actor.gate .t{color:var(--pass)}
+.actor.pending{border-color:var(--warn);background:var(--warn-bg)}
+.actor.pending .ic,.actor.pending .t{color:var(--warn)}
+.actor.dim{opacity:.4}
+.arrow{font-size:17px;color:var(--muted);padding:0 8px;flex:none}
+.rowlabel{font-family:var(--mono);font-size:10.5px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+.demorow{padding:14px 16px;border-radius:12px;border:1px dashed var(--line);margin-top:14px}
+.gxwrap{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:0}
+
+/* ---------- tool cards (slide 3) ---------- */
+.toolcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column}
+.toolcard .ic{color:var(--navy)}
+.toolname{font-family:var(--disp);font-weight:800;font-size:20px;letter-spacing:-.01em;margin-top:10px}
+.toolrole{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--navy);margin-top:3px}
+.toolbody{font-size:13.5px;color:var(--muted);margin-top:10px;flex:1}
+.toolbody strong{color:var(--ink)}
+.toolwas{font-size:12px;color:var(--legacy);background:var(--legacy-bg);border-radius:7px;padding:7px 10px;margin-top:12px}
+.toolwas b{color:var(--legacy);font-weight:700}
+
+/* ---------- slide 5: the journey track ---------- */
+#journey{--je:cubic-bezier(.22,.61,.36,1);margin-top:10px}
+.jzone{position:relative;height:112px}
+.jcallout{
+  position:absolute;bottom:0;left:0;
+  background:var(--navy);color:#fff;border-radius:12px;padding:14px 18px;
+  width:366px;font-size:15px;line-height:1.5;
+  box-shadow:0 8px 22px rgba(14,27,44,.2);
+  opacity:0;transform:translateY(6px);
+  transition:opacity .3s var(--je),transform .3s var(--je),left .5s var(--je);
+}
+.jcallout.on{opacity:1;transform:none}
+.jcallout b{color:#FFD98A;font-weight:700}
+.jcallout .ptr{
+  position:absolute;top:100%;left:0;width:0;height:0;margin-left:-8px;
+  border-left:8px solid transparent;border-right:8px solid transparent;
+  border-top:10px solid var(--navy);
+  transition:left .5s var(--je);
+}
+.jtrack{display:flex;align-items:center;justify-content:center;margin-top:18px}
+.jstation{
+  flex:none;border:1.5px solid var(--line);background:var(--panel);border-radius:12px;
+  padding:17px 10px;text-align:center;position:relative;opacity:.45;
+  transition:opacity .35s var(--je),transform .35s var(--je),border-color .35s var(--je),background .35s var(--je),box-shadow .35s var(--je);
+}
+.jstation .ic{display:block;width:30px;height:30px;margin:0 auto 8px;color:var(--muted);transition:color .35s var(--je)}
+.jt{display:block;font-family:var(--disp);font-weight:700;font-size:13.5px;line-height:1.2}
+.js{display:block;font-size:10.5px;color:var(--muted);margin-top:4px}
+.jstation[data-s="done"]{opacity:1}
+.jstation[data-s="active"]{opacity:1;transform:translateY(-5px);box-shadow:0 9px 22px rgba(14,27,44,.15)}
+.jstation.cp{width:128px}
+.jstation.gate{width:124px}
+.jstation.eng{width:186px}
+.jstation.s3{width:166px}
+.jstation.cp[data-s="done"],.jstation.cp[data-s="active"]{border-color:var(--navy)}
+.jstation.cp[data-s="done"] .ic,.jstation.cp[data-s="active"] .ic{color:var(--navy)}
+.jstation.gate[data-s="done"],.jstation.gate[data-s="active"]{border-color:var(--pass);background:var(--pass-bg)}
+.jstation.gate[data-s="done"] .ic,.jstation.gate[data-s="active"] .ic{color:var(--pass)}
+.jstation.gate[data-s="done"] .jt,.jstation.gate[data-s="active"] .jt{color:var(--pass)}
+.jstation.eng[data-s="done"],.jstation.eng[data-s="active"]{border-color:var(--navy);background:#E7EDF6}
+.jstation.eng[data-s="done"] .ic,.jstation.eng[data-s="active"] .ic{color:var(--navy)}
+.jstation.eng .jt{font-family:var(--mono);letter-spacing:.04em}
+.jstation.s3[data-s="done"],.jstation.s3[data-s="active"]{border-color:var(--gold);background:var(--gold-bg)}
+.jstation.s3[data-s="done"] .ic,.jstation.s3[data-s="active"] .ic{color:var(--gold)}
+.jstation.s3 .jt{font-family:var(--mono);letter-spacing:.05em}
+.jpass{
+  position:absolute;top:-10px;left:50%;transform:translateX(-50%) scale(.5);
+  font-family:var(--mono);font-size:8.5px;font-weight:700;letter-spacing:.05em;
+  background:var(--pass);color:#fff;border-radius:20px;padding:3px 8px;white-space:nowrap;
+  opacity:0;transition:opacity .3s var(--je),transform .3s var(--je);
+}
+.jstation.gate[data-s="done"] .jpass{opacity:1;transform:translateX(-50%) scale(1);transition-delay:.2s}
+.jlink{position:relative;flex:1 1 auto;min-width:16px;height:2px;background:var(--line)}
+.jlink::before{
+  content:'';position:absolute;inset:0;background:var(--pass);
+  transform:scaleX(0);transform-origin:left;transition:transform .5s var(--je);
+}
+.jlink.done::before{transform:scaleX(1)}
+.jlink::after{
+  content:'';position:absolute;right:-1px;top:-3px;
+  border-left:6px solid var(--line);border-top:4px solid transparent;border-bottom:4px solid transparent;
+  transition:border-left-color .3s var(--je) .35s;
+}
+.jlink.done::after{border-left-color:var(--pass)}
+.jlink .dot{
+  position:absolute;top:50%;left:0;width:8px;height:8px;margin-top:-4px;margin-left:-4px;
+  border-radius:50%;background:var(--pass);opacity:0;
+  box-shadow:0 0 0 3px rgba(23,124,83,.18);
+}
+.jlink.flow .dot{animation:jtravel .62s ease-in-out}
+@keyframes jtravel{0%{left:0;opacity:0}18%{opacity:1}82%{opacity:1}100%{left:100%;opacity:0}}
+/* the SAS-era track */
+.jstation.old[data-s="done"],.jstation.old[data-s="active"]{border-color:var(--legacy);background:var(--legacy-bg)}
+.jstation.old[data-s="done"] .ic,.jstation.old[data-s="active"] .ic{color:var(--legacy)}
+.jstation.old[data-s="done"] .jt,.jstation.old[data-s="active"] .jt{color:var(--legacy)}
+.jstation.sas{width:206px}
+.jstation.sas .jt{font-family:var(--mono);letter-spacing:.04em}
+.jstation.src{width:142px}
+.jstation.outf{width:152px}
+.jstation.manual{width:176px}
+#journey[data-mode="before"] .jlink::before{background:var(--legacy)}
+#journey[data-mode="before"] .jlink.done::after{border-left-color:var(--legacy)}
+#journey[data-mode="before"] .jlink .dot{background:var(--legacy);box-shadow:0 0 0 3px rgba(161,91,46,.18)}
+.nocheck{
+  position:absolute;bottom:10px;left:50%;transform:translateX(-50%);
+  font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--legacy);background:var(--legacy-bg);border:1px dashed var(--legacy);
+  border-radius:20px;padding:3px 9px;white-space:nowrap;
+}
+#journey[data-mode="before"] [data-track="now"],
+#journey[data-mode="now"] [data-track="before"]{display:none}
+#journey[data-mode="before"] #jNoteNow,
+#journey[data-mode="now"] #jNoteBefore{display:none}
+.jfoot{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:22px;flex-wrap:wrap}
+.jnote{
+  margin:20px auto 0;max-width:76ch;opacity:0;transform:translateY(6px);
+  transition:opacity .4s var(--je),transform .4s var(--je);
+}
+.jnote.on{opacity:1;transform:none}
+@media (max-width:1100px){
+  .jstation.eng{width:150px}
+  .jstation.s3{width:138px}
+  .jstation.cp,.jstation.gate{width:104px}
+  .jcallout{width:290px}
+}
+
+/* ---------- automation demo ---------- */
+@keyframes pulseglow{
+  0%{box-shadow:0 0 0 0 rgba(23,124,83,.45)}
+  70%{box-shadow:0 0 0 16px rgba(23,124,83,0)}
+  100%{box-shadow:0 0 0 0 rgba(23,124,83,0)}
+}
+.sec.active,.pit.active,.actor.active{border-color:var(--pass);background:var(--pass-bg);animation:pulseglow 1s ease-out 1}
+.sec.active .t,.pit.active .t,.actor.active .t{color:var(--pass)}
+.linkarrow.active{color:var(--pass);transform:scale(1.35);transition:transform .2s ease}
+.automlog{background:var(--term);color:var(--term-ink);font-family:var(--mono);font-size:12.5px;line-height:1.9;border-radius:10px;padding:14px 18px;margin-top:20px;min-height:170px;max-height:230px;overflow-y:auto}
+.automlog .ln{opacity:0;transform:translateY(4px);animation:lnin .3s ease forwards}
+.automlog .ln.g{color:#7BD8AC}
+@keyframes lnin{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+  .sec.active,.pit.active,.actor.active{animation:none}
+  .automlog .ln{animation:none;opacity:1;transform:none}
+}
+
+/* ---------- slide 8: Airflow orchestration ---------- */
+.orch{--oe:cubic-bezier(.22,.61,.36,1);display:grid;grid-template-columns:236px 92px 1fr;height:196px;margin-top:18px}
+.trigcol{display:flex;flex-direction:column;justify-content:center}
+.trigslot{flex:1 1 0;display:grid;align-items:center}
+.trigcard{
+  display:flex;align-items:center;gap:10px;width:100%;
+  border:1.5px dashed var(--line);background:var(--panel);border-radius:10px;
+  padding:10px 12px;cursor:pointer;text-align:left;font-family:var(--sans);color:var(--ink);
+  transition:border-color .25s var(--oe),background .25s var(--oe),box-shadow .18s var(--oe),transform .18s var(--oe);
+}
+.trigcard:hover{transform:translateX(2px);box-shadow:0 4px 12px rgba(14,27,44,.09)}
+.trigcard:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.trigcard .ic{width:21px;height:21px;color:var(--muted);transition:color .25s var(--oe)}
+.trigt{font-family:var(--disp);font-weight:700;font-size:13px;line-height:1.2;display:block}
+.trigs{font-size:10.5px;color:var(--muted);display:block;margin-top:2px}
+.trigcard.on{border-style:solid;border-color:var(--navy);background:#E7EDF6}
+.trigcard.on .ic{color:var(--navy)}
+
+.trigwire{position:relative}
+.trigwire i{position:absolute;display:block;background:var(--line);transition:background .3s var(--oe)}
+.trigwire i.st{left:0;width:55%;height:2px}
+.st1{top:16.67%}.st2{top:50%}.st3{top:83.33%}
+.trigwire i.bus{left:55%;top:16.67%;height:66.66%;width:2px;transform:scaleY(0);transform-origin:center;transition:transform .4s var(--oe),background .3s var(--oe)}
+.trigwire i.arm{left:55%;width:45%;top:50%;height:2px;transform:scaleX(0);transform-origin:left;transition:transform .4s var(--oe) .2s,background .3s var(--oe)}
+.trigwire b{
+  position:absolute;right:0;top:calc(50% - 4px);width:0;height:0;opacity:0;
+  border-left:6px solid var(--navy);border-top:4px solid transparent;border-bottom:4px solid transparent;
+  transition:opacity .3s var(--oe) .5s;
+}
+.orch.armed i.st.lit{background:var(--navy)}
+.orch.armed i.bus{transform:scaleY(1);background:var(--navy)}
+.orch.armed i.arm{transform:scaleX(1);background:var(--navy)}
+.orch.armed .trigwire b{opacity:1}
+
+.afpanel{
+  border:2px solid var(--navy);border-radius:14px;background:var(--panel);
+  display:flex;flex-direction:column;overflow:hidden;
+  box-shadow:0 8px 24px rgba(29,58,107,.13);
+}
+.afhead{
+  background:var(--navy);color:#fff;padding:9px 16px;
+  display:flex;align-items:center;gap:10px;
+}
+.afhead .ic{width:20px;height:20px;color:#fff}
+.afname{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.14em}
+.afrole{font-size:11px;color:#A9BEE2;margin-left:2px}
+.afstatus{
+  margin-left:auto;display:flex;align-items:center;gap:7px;
+  font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#A9BEE2;
+}
+.afdot{width:7px;height:7px;border-radius:50%;background:#5B7BA8}
+.orch.running .afdot{background:#7BD8AC;animation:afpulse 1.1s ease-in-out infinite}
+@keyframes afpulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(123,216,172,.6)}50%{opacity:.65;box-shadow:0 0 0 6px rgba(123,216,172,0)}}
+.afbody{flex:1;display:flex;align-items:center;justify-content:center;gap:0;padding:0 18px}
+.afstage{
+  flex:none;width:150px;border:1.5px solid var(--line);background:var(--paper);border-radius:11px;
+  padding:12px 10px;text-align:center;opacity:.45;
+  transition:opacity .35s var(--oe),border-color .35s var(--oe),background .35s var(--oe),transform .35s var(--oe);
+}
+.afstage .no{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--muted);display:block}
+.afstage .t{font-family:var(--disp);font-weight:700;font-size:14px;display:block;margin-top:3px}
+.afstage .s{font-size:10.5px;color:var(--muted);display:block;margin-top:3px}
+.afstage.on{opacity:1;border-color:var(--pass);background:var(--pass-bg);transform:translateY(-3px)}
+.afstage.on .t{color:var(--pass)}
+.aflink{position:relative;flex:1 1 auto;min-width:20px;height:2px;background:var(--line)}
+.aflink::before{content:'';position:absolute;inset:0;background:var(--pass);transform:scaleX(0);transform-origin:left;transition:transform .5s var(--oe)}
+.aflink.on::before{transform:scaleX(1)}
+.aflink::after{
+  content:'';position:absolute;right:-1px;top:-3px;
+  border-left:6px solid var(--line);border-top:4px solid transparent;border-bottom:4px solid transparent;
+  transition:border-left-color .3s var(--oe) .35s;
+}
+.aflink.on::after{border-left-color:var(--pass)}
+@media (max-width:1000px){
+  .orch{grid-template-columns:1fr;height:auto;gap:14px}
+  .trigwire{display:none}
+  .afbody{flex-direction:column;padding:16px;gap:10px}
+  .afstage{width:100%}
+  .aflink{width:2px;height:22px;flex:none}
+  .aflink::after{right:-3px;top:auto;bottom:-1px;border-left:4px solid transparent;border-right:4px solid transparent;border-top:6px solid var(--line);border-bottom:none}
+}
+
+/* ---------- slide 2: enhancement cards ----------
+   Entrance is CSS keyframes off .slide.active, so the cards are visible even if
+   the script never runs; JS only handles the flip to the ML-facing face. */
+#enh{--ee:cubic-bezier(.22,.61,.36,1)}
+@keyframes enhIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.egrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:20px}
+.ecard{
+  position:relative;display:grid;text-align:left;width:100%;
+  border:1.5px solid var(--line);background:var(--panel);border-radius:13px;
+  padding:17px 18px;cursor:pointer;font-family:var(--sans);color:var(--ink);
+  transition:border-color .4s var(--ee),background .4s var(--ee),box-shadow .2s var(--ee),transform .2s var(--ee);
+}
+.ecard:hover{transform:translateY(-3px);box-shadow:0 7px 20px rgba(14,27,44,.11)}
+.ecard:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.slide.active #enh .ecard{animation:enhIn .5s var(--ee) both;animation-delay:calc(var(--e) * .09s + .12s)}
+.slide.active #enh .efoot{animation:enhIn .5s var(--ee) .78s both}
+.slide.active #enh .enote{animation:enhIn .5s var(--ee) .9s both}
+#enh.settled .ecard,#enh.settled .efoot,#enh.settled .enote{animation:none}
+.eicon{width:24px;height:24px;color:var(--navy);flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:color .4s var(--ee)}
+.ehead{grid-area:1/1;display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.eface{grid-area:2/1;transition:opacity .35s var(--ee)}
+.eface-ml{opacity:0}
+.et{font-family:var(--disp);font-weight:800;font-size:15.5px;letter-spacing:-.01em;line-height:1.2}
+.es{display:block;font-size:12.5px;color:var(--muted);line-height:1.45}
+.eface-ml .es{color:var(--pass)}
+.ecard.ml{border-color:var(--pass);background:var(--pass-bg)}
+.ecard.ml .eicon,.ecard.ml .et{color:var(--pass)}
+.ecard.ml .eface-plat{opacity:0}
+.ecard.ml .eface-ml{opacity:1}
+.efoot{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:20px;flex-wrap:wrap}
+.ecap{font-size:13.5px;color:var(--muted);transition:opacity .25s var(--ee)}
+.ecap strong{color:var(--ink)}
+.enote{margin-top:18px}
+@media (max-width:1280px){.egrid{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:1000px){.egrid{grid-template-columns:1fr 1fr}}
+@media (max-width:720px){.egrid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){#enh *{animation:none !important}}
+
+/* ---------- slide 7: choose-a-destination hub ---------- */
+.hubwrap{--he:cubic-bezier(.22,.61,.36,1);position:relative;height:360px;max-width:920px;margin:16px auto 0}
+.hub{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:236px;height:108px;border-radius:14px;
+  background:var(--navy);color:#fff;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  padding:0 16px;box-shadow:0 6px 20px rgba(29,58,107,.22);
+}
+.hub-t{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.14em}
+.hub-s{font-family:var(--disp);font-weight:700;font-size:14px;margin-top:5px;line-height:1.25}
+.hub-m{font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;color:#A9BEE2;margin-top:6px}
+.spoke{
+  position:absolute;border:1.5px dashed var(--muted);background:var(--panel);
+  border-radius:12px;padding:12px 14px;text-align:center;cursor:pointer;
+  font-family:var(--sans);color:var(--ink);opacity:.55;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  transition:opacity .3s var(--he),border-color .3s var(--he),background .3s var(--he),transform .18s var(--he),box-shadow .18s var(--he);
+}
+.spoke:hover{opacity:.9;transform:scale(1.03)}
+.spoke:focus-visible{outline:2px solid var(--navy);outline-offset:3px}
+.sp-t{font-family:var(--disp);font-weight:700;font-size:14.5px;line-height:1.2}
+.sp-s{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.3}
+.sp-tag{
+  position:absolute;top:-9px;left:50%;transform:translateX(-50%) scale(.5);
+  font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.06em;
+  background:var(--pass);color:#fff;border-radius:20px;padding:3px 9px;white-space:nowrap;
+  opacity:0;transition:opacity .3s var(--he),transform .3s var(--he);
+}
+.spoke.on{opacity:1;border-style:solid;border-color:var(--pass);background:var(--pass-bg);box-shadow:0 4px 14px rgba(23,124,83,.15)}
+.spoke.on .sp-s{color:var(--pass)}
+.spoke.on .sp-tag{opacity:1;transform:translateX(-50%) scale(1);transition-delay:.34s}
+.s-top{left:50%;top:0;transform:translateX(-50%);width:230px;height:80px}
+.s-top:hover{transform:translateX(-50%) scale(1.03)}
+.s-bottom{left:50%;bottom:0;transform:translateX(-50%);width:230px;height:80px}
+.s-bottom:hover{transform:translateX(-50%) scale(1.03)}
+.s-left{left:0;top:50%;transform:translateY(-50%);width:216px;height:80px}
+.s-left:hover{transform:translateY(-50%) scale(1.03)}
+.s-right{right:0;top:50%;transform:translateY(-50%);width:216px;height:80px}
+.s-right:hover{transform:translateY(-50%) scale(1.03)}
+.conn{position:absolute;display:block;background:var(--pass);transition:transform .42s var(--he)}
+.conn.c-top{left:50%;top:80px;width:2px;height:46px;margin-left:-1px;transform-origin:bottom;transform:scaleY(0)}
+.conn.c-bottom{left:50%;top:234px;width:2px;height:46px;margin-left:-1px;transform-origin:top;transform:scaleY(0)}
+.conn.c-left{top:50%;left:216px;height:2px;width:calc(50% - 334px);margin-top:-1px;transform-origin:right;transform:scaleX(0)}
+.conn.c-right{top:50%;left:calc(50% + 118px);height:2px;width:calc(50% - 334px);margin-top:-1px;transform-origin:left;transform:scaleX(0)}
+.conn.on{transform:scale(1)}
+.head{position:absolute;width:0;height:0;opacity:0;transition:opacity .25s var(--he) .3s}
+.head.on{opacity:1}
+.head.h-top{left:50%;top:80px;margin-left:-5px;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:7px solid var(--pass)}
+.head.h-bottom{left:50%;top:273px;margin-left:-5px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid var(--pass)}
+.head.h-left{top:50%;left:216px;margin-top:-5px;border-top:5px solid transparent;border-bottom:5px solid transparent;border-right:7px solid var(--pass)}
+.head.h-right{top:50%;left:calc(100% - 223px);margin-top:-5px;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:7px solid var(--pass)}
+.scene-cap{text-align:center;font-size:13.5px;color:var(--muted);margin:16px auto 0;max-width:60ch;transition:opacity .25s var(--he)}
+.scene-cap strong{color:var(--ink)}
+@media (max-width:1040px){
+  .hubwrap{height:auto;max-width:520px;display:grid;gap:10px;margin-top:14px}
+  .hub,.spoke{position:static;transform:none;width:auto;height:auto}
+  .hub{order:0}
+  .s-top{order:1}.s-left{order:2}.s-right{order:3}.s-bottom{order:4}
+  .spoke:hover,.s-top:hover,.s-bottom:hover,.s-left:hover,.s-right:hover{transform:none}
+  .conn,.head{display:none}
+  .sp-tag{position:static;transform:none;margin-top:7px;opacity:0}
+  .spoke.on .sp-tag{opacity:1;transform:none}
+}
+
+/* ---------- portability table (slide 9) ---------- */
+.porttable{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;margin-top:10px}
+.porttable th{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:6px 12px;border-bottom:2px solid var(--line)}
+.porttable td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.porttable td:first-child{font-weight:700;white-space:nowrap}
+.porttable .keeps{color:var(--pass);font-weight:600}
+.porttable .rework{color:var(--warn);font-weight:600}
+
+/* ---------- status (slide 9) ---------- */
+.bigbar{height:26px;border-radius:13px;background:#E2E8F0;border:1px solid var(--line);overflow:hidden;position:relative}
+.bigbar .fill{height:100%;width:0;background:var(--pass);border-radius:13px;transition:width 1.1s cubic-bezier(.2,.7,.2,1)}
+.bigbar .fill.legacy{background:var(--legacy);transition:none}
+.bigbar .lab{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;font-weight:700;color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.chip{font-family:var(--mono);font-size:11px;font-weight:600;padding:4px 9px;border-radius:6px;border:1px solid var(--line);background:var(--panel)}
+.chip.todo{color:var(--muted)}
+
+/* ---------- slide 4: one job per table (fan-out) ---------- */
+.modetoggle{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--panel)}
+.modebtn{font-family:var(--mono);font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border:none;background:transparent;color:var(--muted);padding:8px 20px;cursor:pointer;transition:background .16s ease,color .16s ease}
+.modebtn:hover{color:var(--ink)}
+.modebtn[aria-pressed="true"]{background:var(--navy);color:#fff}
+.modebtn:focus-visible{outline:2px solid var(--navy);outline-offset:-2px}
+
+.fanout{--fe:cubic-bezier(.22,.61,.36,1);display:grid;grid-template-columns:340px 150px 270px;justify-content:center;height:190px;margin-top:12px}
+.fan-left,.fan-right{display:flex;flex-direction:column;justify-content:center}
+.fanslot,.fanrepslot{flex:1 1 0;min-height:0;display:grid;align-items:center;overflow:hidden;transition:flex-grow .5s var(--fe),opacity .4s var(--fe)}
+.fanout[data-mode="now"] .fanslot.dup{flex-grow:0;opacity:0}
+
+.fanjob,.fanrep{height:54px;display:flex;flex-direction:column;justify-content:center;padding:0 14px;border-radius:10px;margin:0}
+.fanjob{border:1.5px solid var(--legacy);background:var(--legacy-bg);transition:border-color .4s var(--fe),background .4s var(--fe)}
+.fanout[data-mode="now"] .fanjob.main{border-color:var(--pass);background:var(--pass-bg)}
+.fj-t{font-family:var(--disp);font-weight:700;font-size:13px;line-height:1.2}
+.fj-s{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.3}
+.fj-tbl{font-family:var(--mono);font-size:11px;color:var(--legacy);font-weight:600}
+.fanout[data-mode="now"] .fanjob.main .fj-tbl{color:var(--pass)}
+.fanout[data-mode="before"] .m-now,.fanout[data-mode="now"] .m-before{display:none}
+
+.fanrep{border:1.5px solid var(--navy);background:var(--panel)}
+.fanrep .rt{font-family:var(--disp);font-weight:700;font-size:13px}
+.fanrep .rs{font-size:10.5px;color:var(--muted);margin-top:2px}
+
+.fan-wire{position:relative}
+.fan-wire i{position:absolute;display:block;transition:opacity .4s var(--fe)}
+.fan-wire i.fw-straight{left:0;width:100%;height:2px;background:var(--legacy)}
+.fan-wire i.fw-stub{left:0;width:44%;top:50%;height:2px;background:var(--pass)}
+.fan-wire i.fw-bus{left:44%;top:16.67%;height:66.66%;width:2px;background:var(--pass)}
+.fan-wire i.fw-arm{left:44%;width:56%;height:2px;background:var(--pass)}
+.fw-s1{top:16.67%}.fw-s2{top:50%}.fw-s3{top:83.33%}
+.fw-a1{top:16.67%}.fw-a2{top:50%}.fw-a3{top:83.33%}
+.fw-cp{
+  position:absolute;left:44%;top:50%;transform:translate(-50%,-50%);
+  font-family:var(--mono);font-size:8.5px;font-weight:700;letter-spacing:.05em;
+  color:var(--pass);background:var(--pass-bg);border:1.5px solid var(--pass);
+  border-radius:20px;padding:4px 7px;white-space:nowrap;
+  transition:opacity .4s var(--fe);
+}
+.fanout[data-mode="before"] .fw-stub,.fanout[data-mode="before"] .fw-bus,
+.fanout[data-mode="before"] .fw-arm,.fanout[data-mode="before"] .fw-cp{opacity:0}
+.fanout[data-mode="now"] .fw-straight{opacity:0}
+.fancap{font-size:13.5px;margin:12px auto 0;max-width:62ch;text-align:center;min-height:2.6em;transition:opacity .25s var(--fe)}
+.fancap strong{color:var(--ink)}
+
+@media (max-width:820px){
+  .fanout{grid-template-columns:1fr;height:auto;gap:8px}
+  .fan-wire{display:none}
+  .fanout[data-mode="now"] .fanslot.dup{display:none}
+}
+.actor.mini{min-width:88px;padding:8px 11px}
+#accDemo .actor{transition:opacity .35s var(--fe),border-color .35s var(--fe),background .35s var(--fe),box-shadow .35s var(--fe)}
+#accDemo .actor[data-s="idle"]{border-color:var(--navy);background:var(--panel)}
+#accDemo .actor[data-s="idle"] .ic,#accDemo .actor[data-s="idle"] .t{color:var(--navy)}
+#accDemo .actor[data-s="wait"]{border-color:var(--warn);background:var(--warn-bg)}
+#accDemo .actor[data-s="wait"] .ic,#accDemo .actor[data-s="wait"] .t{color:var(--warn)}
+#accDemo .actor[data-s="off"]{border-color:var(--line);background:var(--panel);opacity:.32}
+#accDemo .actor[data-s="ok"]{border-color:var(--pass);background:var(--pass-bg)}
+#accDemo .actor[data-s="ok"] .ic,#accDemo .actor[data-s="ok"] .t{color:var(--pass)}
+#accDemo .actor[data-s="hi"]{border-color:var(--pass);background:var(--pass-bg);box-shadow:0 0 0 3.5px rgba(23,124,83,.18)}
+#accDemo .actor[data-s="hi"] .ic,#accDemo .actor[data-s="hi"] .t{color:var(--pass)}
+#accDemo .arrow{transition:opacity .35s var(--fe)}
+#accDemo .arrow.off{opacity:.25}
+#accCap{min-height:3.2em;transition:opacity .25s var(--fe)}
+.minifoot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;flex-wrap:wrap}
+.minibtn{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:6px;padding:6px 11px;cursor:pointer;transition:color .18s,border-color .18s}
+.minibtn:hover:not(:disabled){color:var(--navy);border-color:var(--navy)}
+.minibtn:disabled{opacity:.35;cursor:default}
+.minibtn:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.minibtn.go{color:var(--pass);border-color:var(--pass);background:var(--pass-bg)}
+.minibtn.go:hover{color:#fff;background:var(--pass)}
+
+.actor.mini .ic{width:19px;height:19px;margin-bottom:3px}
+.actor.mini .t{font-size:11.5px}
+.actor.mini .s{font-size:9.5px;margin-top:1px}
+
+/* ============================================================
+   SLIDE 6 — schema drift demo
+   ============================================================ */
+#driftDemo{
+  --row-h:32px;
+  --ease:cubic-bezier(.22,.61,.36,1);
+  position:relative;margin-top:18px;
+}
+.dd-stage{
+  display:grid;grid-template-columns:minmax(230px,290px) 118px minmax(230px,1fr);
+  align-items:stretch;min-height:326px;
+}
+.dd-table{
+  align-self:center;background:var(--panel);border:1.5px solid var(--navy);border-radius:12px;
+  opacity:0;transform:translateY(8px);
+  transition:opacity .45s var(--ease),transform .45s var(--ease),border-color .4s var(--ease);
+}
+.dd-table-head{padding:11px 15px 10px;border-bottom:1px solid var(--line)}
+.dd-table-name{font-family:var(--mono);font-size:13px;font-weight:700}
+.dd-table-src{margin-top:4px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.dd-cols{padding:6px 0 8px}
+.dd-col{
+  display:flex;align-items:center;gap:8px;height:var(--row-h);padding:0 15px;
+  font-family:var(--mono);font-size:12px;
+  opacity:0;transform:translateX(-6px);
+  transition:opacity .3s var(--ease),transform .3s var(--ease),height .42s var(--ease),color .3s var(--ease);
+  overflow:hidden;white-space:nowrap;
+}
+.dd-col-mark{flex:none;width:11px;text-align:center;font-size:11px;color:var(--line);transition:color .3s var(--ease)}
+.dd-col-name{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis}
+.dd-col-tag{
+  flex:none;font-size:9px;letter-spacing:.09em;text-transform:uppercase;
+  padding:2px 6px;border-radius:3px;opacity:0;transition:opacity .3s var(--ease);
+}
+.dd-col.is-new{height:0;padding-top:0;padding-bottom:0}
+
+.dd-wire{position:relative}
+.dd-wire i{position:absolute;display:block;background:var(--line);transition:transform .45s var(--ease),background .35s var(--ease)}
+.w-stub{left:0;width:42%;top:50%;height:2px;transform:scaleX(0);transform-origin:left}
+.w-bus{left:42%;top:25%;height:50%;width:2px;transform:scaleY(0);transform-origin:center}
+.w-arm{left:42%;width:58%;height:2px;transform:scaleX(0);transform-origin:left}
+.w-arm1{top:25%}.w-arm2{top:75%}
+.dd-wire b{
+  position:absolute;right:0;width:0;height:0;border-left:6px solid var(--line);
+  border-top:4px solid transparent;border-bottom:4px solid transparent;
+  opacity:0;transition:opacity .35s var(--ease) .3s,border-left-color .35s var(--ease);
+}
+.h-arm1{top:calc(25% - 4px)}.h-arm2{top:calc(75% - 4px)}
+.dd-break{
+  position:absolute;left:68%;top:75%;width:22px;height:22px;margin:-11px 0 0 -11px;
+  display:grid;place-items:center;border-radius:50%;background:var(--paper);
+  color:var(--bad);font-size:12px;font-weight:700;
+  opacity:0;transform:scale(.4);
+  transition:opacity .3s var(--ease),transform .3s var(--ease);
+}
+
+.dd-pipes{display:grid;grid-template-rows:1fr 1fr}
+.dd-pipe-slot{display:grid;align-items:center}
+.dd-pipe{
+  background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;
+  opacity:0;transform:translateX(10px);
+  transition:opacity .45s var(--ease),transform .45s var(--ease),border-color .35s var(--ease),background .35s var(--ease);
+}
+.dd-pipe-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dd-pipe-name{font-family:var(--disp);font-weight:800;font-size:14px;letter-spacing:-.01em}
+.dd-pipe-state{
+  font-family:var(--mono);font-size:10px;letter-spacing:.09em;text-transform:uppercase;
+  padding:4px 9px;border-radius:20px;border:1px solid var(--line);color:var(--muted);white-space:nowrap;
+  transition:color .3s var(--ease),border-color .3s var(--ease),background .3s var(--ease);
+}
+.dd-reads{margin-top:11px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.dd-reads em{font-style:normal;color:var(--muted);letter-spacing:.09em;text-transform:uppercase;font-size:9px;font-family:var(--mono)}
+.dd-chip{font-family:var(--mono);font-size:10.5px;padding:3px 7px;border-radius:4px;background:var(--paper);border:1px solid var(--line);transition:all .3s var(--ease)}
+.dd-note{
+  margin-top:0;max-height:0;overflow:hidden;font-size:12px;line-height:1.5;color:var(--bad);opacity:0;
+  transition:max-height .42s var(--ease),margin-top .42s var(--ease),opacity .3s var(--ease);
+}
+
+.dd-pipe[data-state="running"]{border-color:var(--navy)}
+.dd-pipe[data-state="running"] .dd-pipe-state{color:var(--navy);border-color:var(--navy);background:#E7EDF6}
+.dd-pipe[data-state="pass"]{border-color:var(--pass)}
+.dd-pipe[data-state="pass"] .dd-pipe-state{color:var(--pass);border-color:var(--pass);background:var(--pass-bg)}
+.dd-pipe[data-state="fail"]{border-color:var(--bad);background:var(--bad-bg);animation:dd-jolt .42s var(--ease) .05s both}
+.dd-pipe[data-state="fail"] .dd-pipe-state{color:var(--bad);border-color:var(--bad);background:#fff}
+.dd-pipe[data-state="fail"] .dd-chip.dep{color:var(--bad);border-color:var(--bad);background:#fff;text-decoration:line-through}
+.dd-pipe[data-state="fail"] .dd-note{max-height:90px;margin-top:11px;opacity:1;transition-delay:.25s}
+
+#driftDemo .dd-table{opacity:1;transform:none}
+#driftDemo .dd-col:not(.is-new){opacity:1;transform:none}
+.dd-col:nth-child(1){transition-delay:.03s}
+.dd-col:nth-child(2){transition-delay:.08s}
+.dd-col:nth-child(3){transition-delay:.13s}
+.dd-col:nth-child(4){transition-delay:.18s}
+.dd-col:nth-child(5){transition-delay:.23s}
+.dd-col:nth-child(6){transition-delay:.28s}
+
+#driftDemo[data-beat="1"] .w-stub,#driftDemo[data-beat="2"] .w-stub,
+#driftDemo[data-beat="3"] .w-stub,#driftDemo[data-beat="4"] .w-stub{transform:scaleX(1)}
+#driftDemo[data-beat="1"] .w-bus,#driftDemo[data-beat="2"] .w-bus,
+#driftDemo[data-beat="3"] .w-bus,#driftDemo[data-beat="4"] .w-bus{transform:scaleY(1);transition-delay:.26s}
+#driftDemo[data-beat="1"] .w-arm,#driftDemo[data-beat="2"] .w-arm,
+#driftDemo[data-beat="3"] .w-arm,#driftDemo[data-beat="4"] .w-arm{transform:scaleX(1);transition-delay:.48s}
+#driftDemo[data-beat="1"] .dd-wire b,#driftDemo[data-beat="2"] .dd-wire b,
+#driftDemo[data-beat="3"] .dd-wire b,#driftDemo[data-beat="4"] .dd-wire b{opacity:1;transition-delay:.85s}
+#driftDemo[data-beat="1"] .dd-pipe,#driftDemo[data-beat="2"] .dd-pipe,
+#driftDemo[data-beat="3"] .dd-pipe,#driftDemo[data-beat="4"] .dd-pipe{opacity:1;transform:none}
+#driftDemo[data-beat="1"] .dd-pipe{transition-delay:.7s}
+
+#driftDemo[data-beat="2"] .w-stub,#driftDemo[data-beat="2"] .w-bus,#driftDemo[data-beat="2"] .w-arm{background:var(--pass)}
+#driftDemo[data-beat="2"] .dd-wire b{border-left-color:var(--pass)}
+#driftDemo[data-beat="3"] .w-stub,#driftDemo[data-beat="3"] .w-bus,#driftDemo[data-beat="3"] .w-arm{background:var(--gold)}
+#driftDemo[data-beat="3"] .dd-wire b{border-left-color:var(--gold)}
+
+#driftDemo[data-beat="3"] .dd-table,#driftDemo[data-beat="4"] .dd-table{border-color:var(--gold)}
+#driftDemo[data-beat="3"] .dd-col.is-old,#driftDemo[data-beat="4"] .dd-col.is-old{height:0;padding-top:0;padding-bottom:0;opacity:0}
+#driftDemo[data-beat="3"] .dd-col.is-new,#driftDemo[data-beat="4"] .dd-col.is-new{height:var(--row-h);opacity:1;transform:none;color:var(--gold);transition-delay:.22s}
+#driftDemo[data-beat="3"] .dd-col.is-new .dd-col-mark,#driftDemo[data-beat="4"] .dd-col.is-new .dd-col-mark{color:var(--gold)}
+#driftDemo[data-beat="3"] .dd-col.is-new .dd-col-tag,#driftDemo[data-beat="4"] .dd-col.is-new .dd-col-tag{opacity:1;color:var(--gold);background:var(--gold-bg);transition-delay:.45s}
+
+#driftDemo[data-beat="4"] .w-arm2{background:var(--bad)}
+#driftDemo[data-beat="4"] .h-arm2{border-left-color:var(--bad)}
+#driftDemo[data-beat="4"] .dd-break{opacity:1;transform:scale(1);transition-delay:.22s}
+#driftDemo[data-beat="4"] .w-arm1{background:var(--pass)}
+#driftDemo[data-beat="4"] .h-arm1{border-left-color:var(--pass)}
+#driftDemo[data-beat="4"] .w-stub,#driftDemo[data-beat="4"] .w-bus{background:var(--gold)}
+
+@keyframes dd-jolt{
+  0%,100%{transform:translateX(0)}
+  22%{transform:translateX(-5px)}
+  58%{transform:translateX(4px)}
+  82%{transform:translateX(-2px)}
+}
+
+.dd-foot{margin-top:20px;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.dd-caption{font-size:14.5px;line-height:1.5;max-width:66ch;min-height:2.9em;transition:opacity .25s var(--ease)}
+.dd-caption b{color:var(--gold);font-weight:700}
+.dd-caption i{font-style:normal;color:var(--pass);font-weight:700}
+.dd-caption s{text-decoration:none;color:var(--bad);font-weight:700}
+.dd-controls{display:flex;align-items:center;gap:8px;flex:none}
+.dd-beats{display:flex;align-items:center;gap:6px;margin-right:6px}
+.dd-beat{width:20px;height:3px;border-radius:2px;background:var(--line);transition:background .35s var(--ease)}
+.dd-beat.on{background:var(--navy)}
+
+/* ---------- portability: on-prem vs cloud swap ---------- */
+#port{--pe:cubic-bezier(.22,.61,.36,1)}
+.prow{display:flex;gap:13px;margin-top:16px;align-items:stretch}
+.pcard{flex:1 1 0;min-width:0}
+#port[data-mode="aws"] .pcard.collapses{
+  flex:0 0 0;opacity:0;padding-left:0;padding-right:0;border-width:0;overflow:hidden;transform:scale(.92);
+}
+.pcard{
+  position:relative;border:1.5px solid var(--line);background:var(--panel);border-radius:12px;
+  padding:13px 12px 12px;text-align:center;
+  transition:border-color .4s var(--pe),background .4s var(--pe),transform .35s var(--pe),
+             flex .45s var(--pe),opacity .35s var(--pe),padding .45s var(--pe),border-width .45s var(--pe);
+}
+.pstage{font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);display:block;transition:color .4s var(--pe)}
+.pimpl{position:relative;display:grid;margin:9px 0 8px;min-height:44px;align-items:center}
+.pface{grid-area:1/1;font-family:var(--disp);font-weight:800;font-size:17px;letter-spacing:-.015em;line-height:1.15;color:var(--ink);transition:opacity .35s var(--pe),color .4s var(--pe)}
+.pface-aws{opacity:0}
+.pstage.dual{position:relative;display:grid}
+.sface{grid-area:1/1;transition:opacity .35s var(--pe)}
+.sface-aws{opacity:0}
+#port[data-mode="aws"] .sface-on{opacity:0}
+#port[data-mode="aws"] .sface-aws{opacity:1}
+.pkeep{font-family:var(--mono);font-size:9px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);display:block;transition:color .4s var(--pe)}
+#port[data-mode="aws"] .pface-on{opacity:0}
+#port[data-mode="aws"] .pface-aws{opacity:1}
+#port[data-mode="aws"] .pcard.swapped{border-color:var(--gold);background:var(--gold-bg);transform:translateY(-4px)}
+#port[data-mode="aws"] .pcard.swapped .pface-aws{color:var(--gold)}
+#port[data-mode="aws"] .pcard.swapped .pstage,#port[data-mode="aws"] .pcard.swapped .pkeep{color:var(--gold)}
+#port[data-mode="aws"] .pcard.kept{border-color:var(--pass)}
+#port[data-mode="aws"] .pcard.kept .pkeep{color:var(--pass)}
+#port[data-mode="aws"] .pcard.kept .pkeep::after{content:' \2713'}
+.pruntime{
+  display:flex;align-items:center;gap:14px;border:1.5px solid var(--line);background:var(--panel);
+  border-radius:12px;padding:13px 18px;margin-top:16px;
+  transition:border-color .4s var(--pe),background .4s var(--pe);
+}
+#port[data-mode="aws"] .pruntime.swapped{border-color:var(--gold);background:var(--gold-bg)}
+.prt-l{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);flex:none}
+.prt-v{position:relative;display:grid;flex:1}
+.prt-v .pface{font-family:var(--disp);font-weight:700;font-size:15px}
+#port[data-mode="aws"] .pruntime.swapped .prt-v .pface-aws{color:var(--gold)}
+.pkeeps{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
+.pkeeps span{
+  font-family:var(--mono);font-size:11px;font-weight:600;color:var(--pass);
+  border:1.5px solid var(--pass);background:var(--pass-bg);border-radius:20px;padding:5px 12px;
+}
+.pfoot{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:16px;flex-wrap:wrap}
+.pcount{font-size:14px;color:var(--muted);transition:opacity .25s var(--pe)}
+.pcount strong{color:var(--ink)}
+@media (max-width:1080px){.prow{flex-wrap:wrap}.pcard{flex:1 1 30%}}
+
+/* ---------- lineage & standardization ---------- */
+#lin{--le:cubic-bezier(.22,.61,.36,1)}
+.linsvg{width:100%;height:auto;display:block;margin-top:12px}
+.lin-h{font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.lin-t{font-family:var(--disp);font-weight:800;font-size:14px;letter-spacing:-.01em}
+.lin-m{font-family:var(--mono);font-size:11px}
+.lin-s{font-family:var(--sans);font-size:11px}
+.lin-line{stroke:var(--line);stroke-width:1.4;fill:none}
+.lin-flow{stroke:var(--pass);stroke-width:2;fill:none;stroke-dasharray:6 6;stroke-linecap:round}
+.slide.active #lin .lin-flow{animation:archFlow 1.1s linear infinite, archIn .4s var(--le) 1.2s both}
+.slide.active #lin .lin-g{animation:archIn .5s var(--le) both;animation-delay:calc(var(--i) * .1s + .15s)}
+.linvals{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+.linval{border:1.5px solid var(--line);background:var(--panel);border-radius:12px;padding:14px 16px}
+.linval b{display:block;font-family:var(--disp);font-weight:800;font-size:14.5px;color:var(--navy);margin-bottom:5px}
+.linval span{display:block;font-size:12.5px;color:var(--muted);line-height:1.45}
+.slide.active #lin .linval{animation:archIn .5s var(--le) both;animation-delay:calc(var(--i) * .1s + .9s)}
+@media (prefers-reduced-motion:reduce){#lin *{animation:none !important}}
+@media (max-width:900px){.linvals{grid-template-columns:1fr}}
+
+/* ---------- slide 9: AWS target architecture ----------
+   Build-in is CSS keyframes off .slide.active so the diagram renders without JS.
+   The flowing dashes run continuously; they are decoration, not state. */
+#arch{--ae:cubic-bezier(.22,.61,.36,1)}
+@keyframes archIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes archFlow{to{stroke-dashoffset:-24}}
+.archsvg{width:100%;height:auto;display:block;margin-top:14px}
+.archsvg .aic{stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.an-t{font-family:var(--disp);font-weight:800;font-size:13px;letter-spacing:-.01em}
+.an-s{font-family:var(--mono);font-size:10px;letter-spacing:.02em}
+.an-band{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.an-bands{font-family:var(--sans);font-size:11px}
+.slide.active #arch .arch-band{animation:archIn .5s var(--ae) .1s both}
+.slide.active #arch .arch-src{animation:archIn .45s var(--ae) both;animation-delay:calc(var(--i) * .07s + .25s)}
+.slide.active #arch .arch-node{animation:archIn .5s var(--ae) both;animation-delay:calc(var(--i) * .13s + .5s)}
+.arch-line{stroke:var(--line);stroke-width:1.5;fill:none}
+.arch-flow{stroke:var(--pass);stroke-width:2;fill:none;stroke-dasharray:6 6;stroke-linecap:round}
+.slide.active #arch .arch-flow{animation:archFlow 1.1s linear infinite, archIn .4s var(--ae) 1.5s both}
+@media (prefers-reduced-motion:reduce){#arch *{animation:none !important;opacity:1 !important}}
+
+/* ---------- closing summary ---------- */
+#sum{--se2:cubic-bezier(.22,.61,.36,1)}
+@keyframes sumIn{from{opacity:0;transform:translateY(11px)}to{opacity:1;transform:none}}
+.sumgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 28px;margin-top:22px}
+.sumitem{border-top:2.5px solid var(--navy);padding-top:11px}
+.sumk{
+  display:block;font-family:var(--disp);font-weight:800;font-size:15.5px;line-height:1.3;
+  letter-spacing:-.01em;color:var(--navy);margin-bottom:7px;
+}
+.sump{display:block;font-size:13px;line-height:1.45;color:var(--muted)}
+.sumtag{font-weight:700;color:var(--ink)}
+.sump b{color:var(--ink);font-weight:700}
+.slide.active #sum .sumitem{animation:sumIn .5s var(--se2) both;animation-delay:calc(var(--s) * .11s + .15s)}
+.slide.active #sum .sumclose{animation:sumIn .55s var(--se2) .95s both}
+.sumclose{
+  margin-top:26px;border-left:4px solid var(--pass);background:var(--pass-bg);
+  border-radius:0 10px 10px 0;padding:16px 20px;font-size:15px;line-height:1.55;
+}
+.sumclose strong{color:var(--ink)}
+.sumspine{font-family:var(--disp);font-weight:800;font-size:16.5px;color:var(--navy);display:block;margin-bottom:6px;letter-spacing:-.01em}
+@media (prefers-reduced-motion:reduce){#sum *{animation:none !important}}
+@media (max-width:980px){.sumgrid{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.sumgrid{grid-template-columns:1fr}}
+
+/* ---------- overview / nav ---------- */
+.overview{position:fixed;inset:0;z-index:60;background:rgba(14,27,44,.55);display:none;align-items:center;justify-content:center;padding:28px}
+.overview.open{display:flex}
+.ovpanel{background:var(--paper);border-radius:14px;max-width:820px;width:100%;max-height:85vh;overflow:auto;padding:26px 28px}
+.ovgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.ovitem{display:flex;gap:12px;align-items:baseline;text-align:left;width:100%;border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px 13px;cursor:pointer;font-family:var(--sans);font-size:13.5px;color:var(--ink)}
+.ovitem:hover{border-color:var(--navy)}
+.ovitem:focus-visible{outline:2px solid var(--navy);outline-offset:1px}
+.ovitem.here{border-color:var(--navy);background:#EDF1F8}
+.ovitem .no{font-family:var(--mono);font-size:11px;color:var(--muted);flex:none;width:20px}
+.kbd-hint{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:26px}
+.kbd-hint kbd{border:1px solid var(--line);background:var(--panel);border-radius:5px;padding:1px 7px}
+
+@media (max-width:960px){
+  .slide.active{padding:34px 20px 80px}
+  .cols,.cols3{grid-template-columns:1fr}
+  .lineflow{flex-direction:column;align-items:stretch}
+  .lineflow .sec,.lineflow .pit{max-width:none}
+  .linkarrow{transform:rotate(90deg);text-align:center;padding:6px 0;align-self:center}
+  .scene{flex-direction:column}
+  .arrow{transform:rotate(90deg);padding:8px 0}
+  .gxwrap{flex-direction:column;align-items:stretch}
+  .gxwrap .arrow{transform:rotate(90deg);padding:6px 0;align-self:center}
+  .dd-stage{grid-template-columns:1fr;gap:18px;min-height:0}
+  .dd-wire{display:none}
+  .dd-pipes{gap:14px;grid-template-rows:auto auto}
+  .oldnewhead,.oldnewrow{grid-template-columns:1fr}
+  .footerbar .crumb{display:none}
+  .ovgrid{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  #driftDemo *,#hubwrap *,.fanout *{transition-duration:.01ms !important;transition-delay:0ms !important;animation:none !important}
+}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 8l9-4.5L21 8v8.5L12 21l-9-4.5z"/><path d="M3 8l9 4.5L21 8M12 12.5V21"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2l8 3v6.5c0 4.8-3.4 8-8 9.5-4.6-1.5-8-4.7-8-9.5V5z"/><path d="M8.5 12l2.6 2.6 4.4-4.6"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4.5"/></symbol>
+  <symbol id="i-mag" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.2"/><path d="M15.2 15.2L21 21"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5a4.5 4.5 0 01-.5-9A6 6 0 0118 9.7a4.2 4.2 0 01-.7 8.8z"/></symbol>
+  <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="10.5" rx="1.5"/><path d="M2 19.5h20"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4.5M9.5 13h.01M14.5 13h.01M9 16.5h6"/><circle cx="12" cy="3.5" r="1"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.4"/><circle cx="6" cy="18" r="2.4"/><circle cx="18" cy="9" r="2.4"/><path d="M6 8.4V15.6"/><path d="M6 15.6c0-4.6 3-7.6 9.5-7.6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/><path d="M12 15v3"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h13"/><path d="M13 4l4 4-4 4"/><path d="M20 16H7"/><path d="M11 12l-4 4 4 4"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4"/><path d="M6 4.5h11l-3 4 3 4H6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.4 2"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 10-13h-7z"/></symbol>
+  <symbol id="i-bucket" viewBox="0 0 24 24"><path d="M4 6h16l-1.6 13.2a2 2 0 01-2 1.8H7.6a2 2 0 01-2-1.8z"/><ellipse cx="12" cy="6" rx="8" ry="2.4"/></symbol>
+  <symbol id="i-container" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="12" rx="1.5"/><path d="M7 7v12M12 7v12M17 7v12"/><path d="M3 4.5h18"/></symbol>
+  <symbol id="i-registry" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.2"/><rect x="13" y="4" width="7" height="7" rx="1.2"/><rect x="4" y="13" width="7" height="7" rx="1.2"/><path d="M16.5 13v7M13 16.5h7"/></symbol>
+  <symbol id="i-workflow" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="12" cy="18" r="2.4"/><path d="M8.4 6h7.2M6.9 8.2L11 15.8M17.1 8.2L13 15.8"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M9.5 14.5a4 4 0 010-5.6l2.2-2.2a4 4 0 015.6 5.6l-1 1"/><path d="M14.5 9.5a4 4 0 010 5.6l-2.2 2.2a4 4 0 01-5.6-5.6l1-1"/></symbol>
+  <symbol id="i-brain" viewBox="0 0 24 24"><circle cx="7" cy="8" r="2.2"/><circle cx="17" cy="7.5" r="2.2"/><circle cx="12" cy="15" r="2.2"/><circle cx="18" cy="16" r="2.2"/><path d="M9.1 8.9l1.6 4M15 8.6l-1.9 4.6M14.1 15.4l1.7.4"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 21c0-4 3-6.5 7-6.5s7 2.5 7 6.5"/></symbol>
+</svg>
+
+<!-- ============ 1 · THE SHAPE ============ -->
+<section class="slide" data-footer="the shape of it · three stages, two checkpoints" data-onshow="hero">
+  <div class="inner" id="hero">
+    <div class="eyebrow">RETRO data platform <span class="dim">· how it's built</span></div>
+    <h1>
+      <span class="heroline">Three stages.</span>
+      <span class="heroline">Two checkpoints.</span>
+      <span class="heroline">One path for every delivery.</span>
+    </h1>
+
+    <div class="heroflow" id="heroFlow" data-q="none">
+      <div class="hnode hstage" data-n="s1">
+        <span class="hno">STAGE 1</span><span class="ht">Collect</span><span class="hs">bring the data in</span>
+      </div>
+      <div class="harrow"></div>
+      <div class="hnode hcp" data-n="cp1">
+        <svg class="ic"><use href="#i-flag"/></svg><span class="ht">CHECKPOINT 1</span><span class="hs">it arrived, and it's right</span>
+      </div>
+      <div class="harrow"></div>
+      <div class="hnode hstage" data-n="s2">
+        <span class="hno">STAGE 2</span><span class="ht">Prepare &amp; prove</span><span class="hs">build it, check it twice</span>
+      </div>
+      <div class="harrow"></div>
+      <div class="hnode hcp" data-n="cp2">
+        <svg class="ic"><use href="#i-flag"/></svg><span class="ht">CHECKPOINT 2</span><span class="hs">finished and verified</span>
+        <div class="hsprout"><span class="ht">A new request</span><span class="hs">its own small job, attached here</span></div>
+      </div>
+      <div class="harrow"></div>
+      <div class="hnode hstage" data-n="s3">
+        <span class="hno">STAGE 3</span><span class="ht">Deliver</span><span class="hs">send it where it's needed</span>
+      </div>
+    </div>
+
+    <div class="qrow">
+      <span class="qlead">Ask it</span>
+      <button class="qchip" type="button" data-q="source" aria-pressed="false">What if a source changes?</button>
+      <button class="qchip" type="button" data-q="break" aria-pressed="false">What if one part breaks?</button>
+      <button class="qchip" type="button" data-q="new" aria-pressed="false">What if we want something new?</button>
+    </div>
+
+    <p class="hanswer" id="heroAnswer" role="status" aria-live="polite">Three questions this design exists to answer. Pick one and watch what moves.</p>
+  </div>
+</section>
+
+<!-- ============ 2 · ENHANCEMENTS ============ -->
+<section class="slide" data-footer="enhancements · eight platform capabilities, and what each unlocks for ML" data-onshow="enh">
+  <div class="inner" id="enh">
+    <div class="eyebrow">What the rebuild put in place</div>
+    <h2>Enhancement overview</h2>
+    <p class="small">Eight things that didn't exist before this project &mdash; and what each one gives the modeling and AI work downstream.</p>
+
+    <div class="egrid">
+      <button class="ecard" type="button" style="--e:0" aria-pressed="false">
+        <span class="ehead"><svg class="eicon"><use href="#i-grid"/></svg><span class="et">Modularized</span></span>
+        <span class="eface eface-plat"><span class="es">Three stages, two checkpoints. Every piece is independent and swappable.</span></span>
+        <span class="eface eface-ml"><span class="es">Add a new feature pipeline without touching &mdash; or re-testing &mdash; any of the others.</span></span>
+      </button>
+      <button class="ecard" type="button" style="--e:1" aria-pressed="false">
+        <span class="ehead"><svg class="eicon"><use href="#i-branch"/></svg><span class="et">Lineage</span></span>
+        <span class="eface eface-plat"><span class="es">Any figure traces back to the exact source column, and every run that produced it is recorded.</span></span>
+        <span class="eface eface-ml"><span class="es">Say exactly what data a model was trained on &mdash; and pull that same data back, unchanged.</span></span>
+      </button>
+      <button class="ecard" type="button" style="--e:2" aria-pressed="false">
+        <span class="ehead"><svg class="eicon"><use href="#i-bot"/></svg><span class="et">MLflow-ready</span></span>
+        <span class="eface eface-plat"><span class="es">Datasets are versioned and addressable &mdash; the shape experiment tracking expects.</span></span>
+        <span class="eface eface-ml"><span class="es">Point a run at a dataset by name and version, not a path somebody has to remember.</span></span>
+      </button>
+      <button class="ecard" type="button" style="--e:3" aria-pressed="false">
+        <span class="ehead"><svg class="eicon"><use href="#i-cloud"/></svg><span class="et">Agnostic</span></span>
+        <span class="eface eface-plat"><span class="es">Nothing is tied to a vendor. The logic and the checks move as they are.</span></span>
+        <span class="eface eface-ml"><span class="es">Runs wherever your stack runs &mdash; a laptop, a box, or right next to SageMaker in AWS.</span></span>
+      </button>
+      <button class="ecard" type="button" style="--e:4" aria-pressed="false">
+        <span class="ehead"><svg class="eicon"><use href="#i-shield"/></svg><span class="et">Validation &amp; QC</span></span>
+        <span class="eface eface-plat"><span class="es">Two automatic checks per delivery, every run, with a saved record either way.</span></span>
+        <span class="eface eface-ml"><span class="es">Training data is checked before it reaches a model &mdash; bad inputs fail loudly instead of quietly skewing it.</span></span>
+      </button>
+      <button class="ecard" type="button" style="--e:5" aria-pressed="false">
+        <span class="ehead"><svg class="eicon"><use href="#i-box"/></svg><span class="et">Standardized</span></span>
+        <span class="eface eface-plat"><span class="es">Every delivery is built the same way, in the same shape, against a written contract.</span></span>
+        <span class="eface eface-ml"><span class="es">Feature code stops being bespoke per source. One reader works for every dataset.</span></span>
+      </button>
+      <button class="ecard" type="button" style="--e:6" aria-pressed="false">
+        <span class="ehead"><svg class="eicon"><use href="#i-swap"/></svg><span class="et">Flexibility</span></span>
+        <span class="eface eface-plat"><span class="es">Take the finished delivery from Checkpoint 2, or the raw copy from Checkpoint 1 — both have already been checked.</span></span>
+        <span class="eface eface-ml"><span class="es">Build features straight off the validated raw table instead of waiting for a delivery shaped for someone else.</span></span>
+      </button>
+      <button class="ecard" type="button" style="--e:7" aria-pressed="false">
+        <span class="ehead"><svg class="eicon"><use href="#i-clock"/></svg><span class="et">Orchestration</span></span>
+        <span class="eface eface-plat"><span class="es">Run the whole chain, one stage, or a single job — on a schedule, on arrival, or on demand.</span></span>
+        <span class="eface eface-ml"><span class="es">Kick off only the piece you need. Re-run one delivery for a retrain without touching the other 23.</span></span>
+      </button>
+    </div>
+
+    <div class="efoot">
+      <button class="btn green" id="enhAll" type="button">What this means for ML/AI</button>
+      <span class="ecap" id="enhCap">Click any one &mdash; or flip them all at once.</span>
+    </div>
+
+    <div class="note green enote"><strong>And it stopped being a scheduling problem.</strong> 50M+ records per table without slowing down, and a build that used to take ~15 minutes now finishes in ~5 &mdash; so a bigger training set is no longer a reason to wait.</div>
+  </div>
+</section>
+
+<!-- ============ 3 · ON-PREM VS CLOUD ============ -->
+<section class="slide" data-footer="modularity · four swaps, zero rewrites — the same pipeline either place">
+  <div class="inner" id="port" data-mode="onprem">
+    <div class="eyebrow">On-prem vs cloud</div>
+    <h2>Modularity: easy transition between on-prem and cloud</h2>
+    <p class="small">The architecture was built so that <strong>where it runs is a setting, not a rebuild</strong>. Only config changes are needed. Flip it and watch how little actually moves.</p>
+
+    <div class="mt14 modetoggle" role="group" aria-label="On-prem or AWS">
+      <button class="modebtn" id="portOn" type="button" aria-pressed="true">On-prem</button>
+      <button class="modebtn" id="portAws" type="button" aria-pressed="false">On AWS</button>
+    </div>
+
+    <div class="pruntime swapped">
+      <span class="prt-l">Runs on</span>
+      <span class="prt-v">
+        <span class="pface pface-on">Docker Compose on one machine</span>
+        <span class="pface pface-aws">MWAA + ECS Fargate, images from ECR</span>
+      </span>
+    </div>
+
+    <div class="prow">
+        <div class="pcard kept">
+          <span class="pstage">Python</span>
+          <span class="pimpl">
+            <span class="pface pface-on">Extract</span>
+            <span class="pface pface-aws">Extract</span>
+          </span>
+          <span class="pkeep">same code</span>
+        </div>
+        <div class="pcard swapped">
+          <span class="pstage">Checkpoint 1</span>
+          <span class="pimpl">
+            <span class="pface pface-on">DuckDB</span>
+            <span class="pface pface-aws">S3 &#183; Iceberg</span>
+          </span>
+          <span class="pkeep">same contract</span>
+        </div>
+        <div class="pcard swapped">
+          <span class="pstage">Build</span>
+          <span class="pimpl">
+            <span class="pface pface-on">dbt-duckdb</span>
+            <span class="pface pface-aws">dbt-athena</span>
+          </span>
+          <span class="pkeep">same models</span>
+        </div>
+        <div class="pcard swapped">
+          <span class="pstage dual">
+            <span class="sface sface-on">Checkpoint 2</span>
+            <span class="sface sface-aws">Checkpoint 2 &#183; deliver</span>
+          </span>
+          <span class="pimpl">
+            <span class="pface pface-on">DuckDB</span>
+            <span class="pface pface-aws">S3 &#183; Iceberg</span>
+          </span>
+          <span class="pkeep">same contract</span>
+        </div>
+        <div class="pcard kept collapses">
+          <span class="pstage">Deliver</span>
+          <span class="pimpl">
+            <span class="pface pface-on">S3 &#183; Iceberg</span>
+            <span class="pface pface-aws">S3 &#183; Iceberg</span>
+          </span>
+          <span class="pkeep">same specs</span>
+        </div>
+    </div>
+
+    <div class="pkeeps">
+      <span>DAGs unchanged</span>
+      <span>dbt models unchanged</span>
+      <span>GX contracts unchanged</span>
+      <span>delivery specs unchanged</span>
+    </div>
+
+    <div class="pfoot">
+      <button class="btn green" id="portGo" type="button">Move it to AWS</button>
+      <span class="pcount" id="portCount">Four things swap. Nothing else is touched.</span>
+    </div>
+
+    <div class="note green mt14"><strong>Shipping a change works the same either place.</strong> Push to GitHub, Actions builds the container into ECR, and the next run picks it up. Moving databases is a simple path change &mdash; and because adding a new source, or updating an existing one, is the same small edit every time, <strong>the pipeline scales with the number of sources instead of fighting it</strong>.</div>
+
+    <div class="note mt14"><strong>On-prem accessibility.</strong> Docker maps container ports to the host workstation&rsquo;s network interface, so external systems on the network can reach the pipeline&rsquo;s services while it still runs locally.</div>
+  </div>
+</section>
+
+<!-- ============ 4 · STANDARDIZED LINEAGE ============ -->
+<section class="slide" data-footer="standardized lineage &#183; one extractor, every source, every row traceable">
+  <div class="inner" id="lin">
+    <div class="eyebrow"><strong>Internal and external data</strong></div>
+    <h2>Standardized lineage: Accepting all sources</h2>
+    <p class="small">Every source &mdash; internal systems, partner feeds, APIs, files &mdash; goes through <strong>the same extract component</strong>. Nobody writes a new script for a new source; <strong>they call a function that already exists.</strong> All it need is a simple configuration to follow.</p>
+
+    <svg class="linsvg" viewBox="0 0 1150 296" role="img" aria-label="All source types flow through one extract library into Checkpoint 1, then consolidate into one contracted table in Checkpoint 2">
+      <text class="lin-h" x="95" y="46" text-anchor="middle" fill="var(--muted)">Any source</text>
+      <text class="lin-h" x="325" y="46" text-anchor="middle" fill="var(--navy)">One extractor</text>
+      <text class="lin-h" x="585" y="46" text-anchor="middle" fill="var(--pass)">Checkpoint 1</text>a
+      <text class="lin-h" x="915" y="46" text-anchor="middle" fill="var(--pass)">Checkpoint 2</text>
+
+        <g class="lin-g" style="--i:0">
+          <rect x="20" y="70" width="150" height="32" rx="7" fill="var(--panel)" stroke="var(--line)" stroke-width="1.2"/>
+          <text class="lin-m" x="95" y="90" text-anchor="middle" fill="var(--muted)">SQL Server</text>
+        </g>
+        <g class="lin-g" style="--i:1">
+          <rect x="20" y="108" width="150" height="32" rx="7" fill="var(--panel)" stroke="var(--line)" stroke-width="1.2"/>
+          <text class="lin-m" x="95" y="128" text-anchor="middle" fill="var(--muted)">Snowflake</text>
+        </g>
+        <g class="lin-g" style="--i:2">
+          <rect x="20" y="146" width="150" height="32" rx="7" fill="var(--panel)" stroke="var(--line)" stroke-width="1.2"/>
+          <text class="lin-m" x="95" y="166" text-anchor="middle" fill="var(--muted)">REST API</text>
+        </g>
+        <g class="lin-g" style="--i:3">
+          <rect x="20" y="184" width="150" height="32" rx="7" fill="var(--panel)" stroke="var(--line)" stroke-width="1.2"/>
+          <text class="lin-m" x="95" y="204" text-anchor="middle" fill="var(--muted)">Flat files</text>
+        </g>
+        <path class="lin-line" d="M170 86 L196 86 L196 143"/>
+        <path class="lin-line" d="M170 124 L196 124 L196 143"/>
+        <path class="lin-line" d="M170 162 L196 162 L196 143"/>
+        <path class="lin-line" d="M170 200 L196 200 L196 143"/>
+
+      <g class="lin-g" style="--i:4">
+        <rect x="225" y="64" width="200" height="158" rx="11" fill="#E7EDF6" stroke="var(--navy)" stroke-width="1.5"/>
+        <text class="lin-t" x="325" y="92" text-anchor="middle" fill="var(--navy)">Shared library</text>
+          <text class="lin-m" x="245" y="116" fill="var(--navy)">read_sqlserver()</text>
+          <text class="lin-m" x="245" y="138" fill="var(--navy)">read_snowflake()</text>
+          <text class="lin-m" x="245" y="160" fill="var(--navy)">read_api()</text>
+          <text class="lin-m" x="245" y="182" fill="var(--navy)">read_flatfile()</text>
+        <text class="lin-s" x="325" y="206" text-anchor="middle" fill="var(--muted)">called by name, not rewritten</text>
+      </g>
+
+        <path class="lin-line" d="M425 143 L455 143 L455 101 L481 101"/>
+        <path class="lin-line" d="M425 143 L455 143 L455 143 L481 143"/>
+        <path class="lin-line" d="M425 143 L455 143 L455 185 L481 185"/>
+        <g class="lin-g" style="--i:6">
+          <rect x="485" y="84" width="200" height="34" rx="7" fill="var(--pass-bg)" stroke="var(--pass)" stroke-width="1.3"/>
+          <text class="lin-m" x="585" y="105" text-anchor="middle" fill="var(--pass)">Dataset_Q12026</text>
+        </g>
+        <g class="lin-g" style="--i:7">
+          <rect x="485" y="126" width="200" height="34" rx="7" fill="var(--pass-bg)" stroke="var(--pass)" stroke-width="1.3"/>
+          <text class="lin-m" x="585" y="147" text-anchor="middle" fill="var(--pass)">Dataset_Q22026</text>
+        </g>
+        <g class="lin-g" style="--i:8">
+          <rect x="485" y="168" width="200" height="34" rx="7" fill="var(--pass-bg)" stroke="var(--pass)" stroke-width="1.3"/>
+          <text class="lin-m" x="585" y="189" text-anchor="middle" fill="var(--pass)">Dataset_Q32026</text>
+        </g>
+        <path class="lin-line" d="M685 101 L740 101 L740 143"/>
+        <path class="lin-line" d="M685 143 L740 143 L740 143"/>
+        <path class="lin-line" d="M685 185 L740 185 L740 143"/>
+
+      <g class="lin-g" style="--i:9">
+        <rect x="790" y="70" width="250" height="146" rx="11" fill="var(--pass-bg)" stroke="var(--pass)" stroke-width="1.5"/>
+        <text class="lin-t" x="915" y="102" text-anchor="middle" fill="var(--pass)">Dataset</text>
+        <text class="lin-s" x="915" y="122" text-anchor="middle" fill="var(--muted)">one table, all quarters</text>
+        <rect x="828" y="138" width="90" height="26" rx="6" fill="var(--gold-bg)" stroke="var(--gold)" stroke-width="1.2"/>
+        <text class="lin-m" x="873" y="155" text-anchor="middle" fill="var(--gold)">+ quarter</text>
+        <rect x="926" y="138" width="76" height="26" rx="6" fill="var(--gold-bg)" stroke="var(--gold)" stroke-width="1.2"/>
+        <text class="lin-m" x="964" y="155" text-anchor="middle" fill="var(--gold)">+ year</text>
+        <text class="lin-s" x="915" y="192" text-anchor="middle" fill="var(--pass)">under one written contract</text>
+      </g>
+
+      <path class="lin-flow" d="M170 86 L196 86 L196 143 L221 143"/>
+      <path class="lin-flow" d="M425 143 L455 143 L455 101 L481 101"/>
+      <path class="lin-flow" d="M425 143 L455 143 L481 143"/>
+      <path class="lin-flow" d="M425 143 L455 143 L455 185 L481 185"/>
+      <path class="lin-flow" d="M685 101 L740 101 L740 143 L786 143"/>
+      <path class="lin-flow" d="M685 143 L786 143"/>
+      <path class="lin-flow" d="M685 185 L740 185 L740 143 L786 143"/>
+
+      <path class="lin-line" d="M217 138 L223 143 L217 148" stroke-linecap="round"/>
+      <path class="lin-line" d="M477 96 L483 101 L477 106" stroke-linecap="round"/>
+      <path class="lin-line" d="M477 138 L483 143 L477 148" stroke-linecap="round"/>
+      <path class="lin-line" d="M477 180 L483 185 L477 190" stroke-linecap="round"/>
+      <path class="lin-line" d="M782 138 L788 143 L782 148" stroke-linecap="round"/>
+      <text class="lin-s" x="95" y="252" text-anchor="middle" fill="var(--muted)">internal or external</text>
+      <text class="lin-s" x="325" y="252" text-anchor="middle" fill="var(--muted)">no new script per source</text>
+      <text class="lin-s" x="585" y="252" text-anchor="middle" fill="var(--muted)">landed as-is, origin recorded</text>
+      <text class="lin-s" x="915" y="252" text-anchor="middle" fill="var(--muted)">origin becomes columns</text>
+      <text class="lin-s" x="750" y="282" text-anchor="middle" fill="var(--muted)">illustrative example — the same pattern applies to any source, internal or external</text>
+    </svg>
+
+    <div class="linvals">
+      <div class="linval" style="--i:0"><b>Scalability</b><span>A new source is a function call and a config entry &mdash; not a new script to write, review and maintain.</span></div>
+      <div class="linval" style="--i:1"><b>Lineage</b><span>Every row keeps the table it came from, so any figure traces back to the exact source table that produced it.</span></div>
+      <div class="linval" style="--i:2"><b>Quality control</b><span>One shape means one contract. The same two checks apply to every source, however it arrived.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5 · FLEXIBILITY / MLFLOW-READY ============ -->
+<section class="slide" data-footer="flexibility · enterprise data, mlflow-ready · three routes to sagemaker">
+  <div class="inner" id="arch">
+    <div class="eyebrow">On AWS <span class="dim">&#183; target state</span></div>
+    <h2>Flexibility: enterprise data, MLflow ready</h2>
+    <p class="small">Four kinds of source, one standardized collect job, two checkpoints in S3 &mdash; and <strong>three independent routes into the ML platform</strong>. Every arrow is a step Airflow starts, records and can restart.</p>
+
+    <svg class="archsvg" viewBox="0 0 1150 396" role="img" aria-label="RETRO target architecture on AWS with three routes to SageMaker">
+      <g class="arch-band">
+        <rect x="20" y="8" width="1110" height="44" rx="10" fill="var(--navy)"/>
+        <g color="#ffffff"><use class="aic" href="#i-workflow" x="40" y="19" width="22" height="22"/></g>
+        <text class="an-band" x="74" y="27" fill="#ffffff">Amazon MWAA</text>
+        <text class="an-bands" x="74" y="43" fill="#A9BEE2">starts every step, records every run, restarts from where it stopped</text>
+      </g>
+
+      <g class="arch-src" style="--i:0">
+        <rect x="20" y="80" width="150" height="30" rx="7" fill="var(--panel)" stroke="var(--line)" stroke-width="1.2"/>
+        <text class="an-s" x="95" y="99" text-anchor="middle" fill="var(--muted)">SQL Server</text>
+      </g>
+      <g class="arch-src" style="--i:1">
+        <rect x="20" y="116" width="150" height="30" rx="7" fill="var(--panel)" stroke="var(--line)" stroke-width="1.2"/>
+        <text class="an-s" x="95" y="135" text-anchor="middle" fill="var(--muted)">Data warehouse</text>
+      </g>
+      <g class="arch-src" style="--i:2">
+        <rect x="20" y="152" width="150" height="30" rx="7" fill="var(--panel)" stroke="var(--line)" stroke-width="1.2"/>
+        <text class="an-s" x="95" y="171" text-anchor="middle" fill="var(--muted)">REST API</text>
+      </g>
+      <g class="arch-src" style="--i:3">
+        <rect x="20" y="188" width="150" height="30" rx="7" fill="var(--panel)" stroke="var(--line)" stroke-width="1.2"/>
+        <text class="an-s" x="95" y="207" text-anchor="middle" fill="var(--muted)">CSV / flat files</text>
+      </g>
+      <path class="arch-line" d="M170 95 L190 95 L190 149"/>
+      <path class="arch-line" d="M170 131 L190 131 L190 149"/>
+      <path class="arch-line" d="M170 167 L190 167 L190 149"/>
+      <path class="arch-line" d="M170 203 L190 203 L190 149"/>
+      <path class="arch-line" d="M170 149 L206 149"/>
+      <path class="arch-flow" d="M170 149 L206 149"/>
+      <path class="arch-line" d="M200 144 L206 149 L200 154" stroke-linecap="round"/>
+      <path class="arch-line" d="M362 149 L398 149"/>
+      <path class="arch-flow" d="M362 149 L398 149"/>
+      <path class="arch-line" d="M392 144 L398 149 L392 154" stroke-linecap="round"/>
+      <path class="arch-line" d="M554 149 L590 149"/>
+      <path class="arch-flow" d="M554 149 L590 149"/>
+      <path class="arch-line" d="M584 144 L590 149 L584 154" stroke-linecap="round"/>
+      <path class="arch-line" d="M746 149 L782 149"/>
+      <path class="arch-flow" d="M746 149 L782 149"/>
+      <path class="arch-line" d="M776 144 L782 149 L776 154" stroke-linecap="round"/>
+      <path class="arch-line" d="M938 149 L974 149"/>
+      <path class="arch-flow" d="M938 149 L974 149"/>
+      <path class="arch-line" d="M968 144 L974 149 L968 154" stroke-linecap="round"/>
+      <path class="arch-line" d="M479 103 L479 70 L1055 70 L1055 100"/>
+      <path class="arch-flow" d="M479 103 L479 70 L1055 70 L1055 100"/>
+      <path class="arch-line" d="M1050 94 L1055 100 L1060 94" stroke-linecap="round"/>
+      <path class="arch-line" d="M863 195 L863 217"/>
+      <path class="arch-flow" d="M863 195 L863 217"/>
+      <path class="arch-line" d="M858 211 L863 217 L868 211" stroke-linecap="round"/>
+      <path class="arch-line" d="M863 274 L863 291"/>
+      <path class="arch-flow" d="M863 274 L863 291"/>
+      <path class="arch-line" d="M858 287 L863 293 L868 287" stroke-linecap="round"/>
+      <path class="arch-line" d="M938 329 L1055 329 L1055 198"/>
+      <path class="arch-flow" d="M938 329 L1055 329 L1055 198"/>
+      <path class="arch-line" d="M1050 204 L1055 198 L1060 204" stroke-linecap="round"/>
+      <g class="arch-node" style="--i:0">
+        <rect x="212" y="103" width="150" height="92" rx="11" fill="#E7EDF6" stroke="var(--navy)" stroke-width="1.5"/>
+        <g color="var(--navy)"><use class="aic" href="#i-container" x="276" y="119" width="22" height="22"/></g>
+        <text class="an-t" x="287" y="160" text-anchor="middle" fill="var(--navy)">Stage 1 · Collect</text>
+        <text class="an-s" x="287" y="178" text-anchor="middle" fill="var(--muted)">ECS Fargate &#183; ECR</text>
+      </g>
+      <g class="arch-node" style="--i:1">
+        <rect x="404" y="103" width="150" height="92" rx="11" fill="var(--pass-bg)" stroke="var(--pass)" stroke-width="1.5"/>
+        <g color="var(--pass)"><use class="aic" href="#i-bucket" x="468" y="119" width="22" height="22"/></g>
+        <text class="an-t" x="479" y="160" text-anchor="middle" fill="var(--pass)">Checkpoint 1</text>
+        <text class="an-s" x="479" y="178" text-anchor="middle" fill="var(--muted)">S3 raw &#183; Iceberg</text>
+      </g>
+      <g class="arch-node" style="--i:2">
+        <rect x="596" y="103" width="150" height="92" rx="11" fill="#E7EDF6" stroke="var(--navy)" stroke-width="1.5"/>
+        <g color="var(--navy)"><use class="aic" href="#i-mag" x="660" y="119" width="22" height="22"/></g>
+        <text class="an-t" x="671" y="160" text-anchor="middle" fill="var(--navy)">Stage 2 · Build</text>
+        <text class="an-s" x="671" y="178" text-anchor="middle" fill="var(--muted)">Athena &#183; dbt &#183; GX</text>
+      </g>
+      <g class="arch-node" style="--i:3">
+        <rect x="788" y="103" width="150" height="92" rx="11" fill="var(--pass-bg)" stroke="var(--pass)" stroke-width="1.5"/>
+        <g color="var(--pass)"><use class="aic" href="#i-bucket" x="852" y="119" width="22" height="22"/></g>
+        <text class="an-t" x="863" y="160" text-anchor="middle" fill="var(--pass)">Checkpoint 2</text>
+        <text class="an-s" x="863" y="178" text-anchor="middle" fill="var(--muted)">S3 curated &#183; Iceberg</text>
+      </g>
+      <g class="arch-node" style="--i:4">
+        <rect x="980" y="103" width="150" height="92" rx="11" fill="var(--gold-bg)" stroke="var(--gold)" stroke-width="1.5"/>
+        <g color="var(--gold)"><use class="aic" href="#i-brain" x="1044" y="119" width="22" height="22"/></g>
+        <text class="an-t" x="1055" y="160" text-anchor="middle" fill="var(--gold)">SageMaker</text>
+        <text class="an-s" x="1055" y="178" text-anchor="middle" fill="var(--muted)">training &amp; pipelines</text>
+      </g>
+      <g class="arch-node" style="--i:5">
+        <rect x="788" y="220" width="150" height="54" rx="11" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.5"/>
+        <g color="var(--warn)"><use class="aic" href="#i-bolt" x="806" y="236" width="20" height="20"/></g>
+        <text class="an-t" x="836" y="245" fill="var(--warn)">Lambda</text>
+        <text class="an-s" x="836" y="261" fill="var(--muted)">MWAA-triggered</text>
+      </g>
+      <g class="arch-node" style="--i:6">
+        <rect x="788" y="294" width="150" height="70" rx="11" fill="var(--gold-bg)" stroke="var(--gold)" stroke-width="1.5"/>
+        <g color="var(--gold)"><use class="aic" href="#i-registry" x="853" y="304" width="20" height="20"/></g>
+        <text class="an-t" x="863" y="341" text-anchor="middle" fill="var(--gold)">Feature Store</text>
+      </g>
+      <text class="an-s" x="760" y="64" text-anchor="middle" fill="var(--muted)">raw &#183; straight through, no build</text>
+
+      <g class="arch-band">
+        <path class="arch-line" d="M479 195 L479 236"/>
+        <rect x="212" y="236" width="534" height="46" rx="10" fill="var(--panel)" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4"/>
+        <g color="var(--navy)"><use class="aic" href="#i-link" x="234" y="248" width="22" height="22"/></g>
+        <text class="an-t" x="268" y="256" fill="var(--navy)">AWS Glue</text>
+        <text class="an-s" x="268" y="273" fill="var(--muted)">crawler &#8594; data catalog &#183; schema for both checkpoints</text>
+      </g>
+    </svg>
+
+    <div class="note green mt14"><strong>Nothing restricts data to one destination.</strong> Raw from Checkpoint 1, curated from Checkpoint 2, or registered features via the store &mdash; three routes, and the ML team picks. And because everything leaves under the same written contract, the same checkpoint can just as easily serve a dashboard, a partner file, or whatever the business asks for next. <strong>SageMaker is one consumer, not the only one.</strong></div>
+  </div>
+</section>
+
+<!-- ============ 3 · THE TOOLS ============ -->
+<section class="slide" data-footer="the tools · a scheduler, a builder, and an inspector — all free and open-source">
+  <div class="inner">
+    <div class="eyebrow">What's actually doing the work</div>
+    <h2>Three tools, one job each</h2>
+    <p class="small">These names come up throughout the rest of this deck, so here's what each one is in plain terms. All three are free and open-source — no license fee, no per-seat cost, and no vendor we're locked into.</p>
+
+    <div class="cols3 mt20">
+      <div class="toolcard">
+        <svg class="ic big"><use href="#i-clock"/></svg>
+        <div class="toolname">Airflow</div>
+        <div class="toolrole">The scheduler</div>
+        <div class="toolbody">Starts each job at the right time and <strong>hands off to the next one automatically</strong>. It's what makes a delivery run end to end without anyone watching it — and what tells us exactly where something stopped if it does.</div>
+        <div class="toolwas"><b>Before:</b> a person remembering to run step 4 after step 3.</div>
+      </div>
+      <div class="toolcard">
+        <svg class="ic big"><use href="#i-mag"/></svg>
+        <div class="toolname">dbt</div>
+        <div class="toolrole">The builder</div>
+        <div class="toolbody">Where the business logic lives now. Each delivery is a set of <strong>small, readable steps</strong> instead of one long script, so anyone can open it and follow what it does — and change one step without disturbing the rest.</div>
+        <div class="toolwas"><b>Before:</b> one Transformation file per delivery, hundreds of lines long.</div>
+      </div>
+      <div class="toolcard">
+        <svg class="ic big"><use href="#i-shield"/></svg>
+        <div class="toolname">Great Expectations</div>
+        <div class="toolrole">The inspector</div>
+        <div class="toolbody">Checks the data against a written list of what "correct" looks like — <strong>every single run</strong> — and files the result whether it passes or fails. Nothing reaches a delivery unchecked.</div>
+        <div class="toolwas"><b>Before:</b> someone reviewing output by eye, when there was time.</div>
+      </div>
+    </div>
+
+    <div class="note mt20"><strong>And a database underneath.</strong> The checkpoints have to physically rest somewhere, and that somewhere is a database. Which one is deliberately not important — it's currently a lightweight local one, and it's designed to be swapped for a cloud database without touching the deliveries themselves.</div>
+  </div>
+</section>
+
+<!-- ============ 4 · STAGE 1 ============ -->
+<section class="slide" data-footer="stage 1 · collect · one shape, configured per job — standard, not rigid">
+  <div class="inner">
+    <div class="eyebrow">Stage 1 <span class="dim">· Collect</span></div>
+    <h2>Standardized extraction</h2>
+    <p class="small">Deliveries routinely need the same source table — and they each used to fetch it themselves, by hand, their own way. Stage 1 fixes both halves: the work is grouped by <strong>table</strong> instead of by delivery, and every collect job follows the <strong>same shape</strong>. What it pulls is yours to set; how it behaves is the same everywhere.</p>
+
+    <div class="mt20 modetoggle" role="group" aria-label="Before or now">
+      <button class="modebtn" id="fanBefore" type="button" aria-pressed="true">Before</button>
+      <button class="modebtn" id="fanNow" type="button" aria-pressed="false">Now</button>
+    </div>
+
+    <div class="fanout" id="fanout" data-mode="before">
+      <div class="fan-left">
+        <div class="fanslot dup">
+          <div class="fanjob">
+            <div class="fj-t">Delivery A&rsquo;s own extract</div>
+            <div class="fj-s"><span class="fj-tbl">PaidLossByCov</span> &middot; pulled by hand</div>
+          </div>
+        </div>
+        <div class="fanslot">
+          <div class="fanjob main">
+            <div class="fj-t"><span class="m-before">Delivery B&rsquo;s own extract</span><span class="m-now">One collect job</span></div>
+            <div class="fj-s"><span class="fj-tbl">PaidLossByCov</span> &middot; <span class="m-before">pulled by hand</span><span class="m-now">pulled once, automatically</span></div>
+          </div>
+        </div>
+        <div class="fanslot dup">
+          <div class="fanjob">
+            <div class="fj-t">Delivery C&rsquo;s own extract</div>
+            <div class="fj-s"><span class="fj-tbl">PaidLossByCov</span> &middot; pulled by hand</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fan-wire" aria-hidden="true">
+        <i class="fw-straight fw-s1"></i>
+        <i class="fw-straight fw-s2"></i>
+        <i class="fw-straight fw-s3"></i>
+        <i class="fw-stub"></i>
+        <i class="fw-bus"></i>
+        <i class="fw-arm fw-a1"></i>
+        <i class="fw-arm fw-a2"></i>
+        <i class="fw-arm fw-a3"></i>
+        <span class="fw-cp">CHECKPOINT 1</span>
+      </div>
+
+      <div class="fan-right">
+        <div class="fanrepslot"><div class="fanrep"><div class="rt">Delivery A</div><div class="rs">needs the table</div></div></div>
+        <div class="fanrepslot"><div class="fanrep"><div class="rt">Delivery B</div><div class="rs">needs the table</div></div></div>
+        <div class="fanrepslot"><div class="fanrep"><div class="rt">Delivery C</div><div class="rs">needs the table</div></div></div>
+      </div>
+    </div>
+
+    <p class="fancap" id="fanCap">Three deliveries, three separate extracts — <strong>the same table pulled three times</strong>, on three different days, by three different people. Three chances for the numbers to disagree.</p>
+
+    <div class="cols mt20">
+      <div>
+        <h3>Standard shape, not fixed content</h3>
+        <ul class="tight">
+          <li><strong>Nothing gets pulled twice.</strong> Every delivery that needs a table reads the same verified copy, so two of them can&rsquo;t quietly disagree about it.</li>
+          <li><strong>The shape is fixed; the content isn&rsquo;t.</strong> Every job pulls and stores the same way — but which table, which columns, which filter and how often are set per job. Standard means predictable, not identical.</li>
+          <li><strong>Take it from whichever layer suits you.</strong> Checkpoint 1 holds the raw copy, Checkpoint 2 the finished delivery — read either, or add your own step in between. Nothing forces you to consume the end of the pipeline.</li>
+        </ul>
+      </div>
+      <div class="card" id="accDemo" data-beat="0">
+        <h3>Proven right now, not hypothetically</h3>
+        <div class="scene mt14">
+          <div class="actor mini" id="d-sec1" data-s="idle"><svg class="ic"><use href="#i-box"/></svg><span class="t">Stage 1</span><span class="s">collect jobs</span></div>
+          <span class="arrow" id="d-a1">&#10230;</span>
+          <div class="actor mini" id="d-cp1" data-s="idle"><svg class="ic"><use href="#i-flag"/></svg><span class="t">Checkpoint 1</span><span class="s">Accidents</span></div>
+          <span class="arrow" id="d-a2">&#10230;</span>
+          <div class="actor mini" id="d-sec2a" data-s="ok"><svg class="ic"><use href="#i-shield"/></svg><span class="t">Stage 2</span><span class="s">4 deliveries</span></div>
+          <span class="arrow" style="opacity:.3">&#124;</span>
+          <div class="actor mini" id="d-sec2b" data-s="ok"><svg class="ic"><use href="#i-shield"/></svg><span class="t">The other 24</span><span class="s">unaffected</span></div>
+        </div>
+        <p class="small mt14" id="accCap">The Accidents collect jobs are wired end to end and tested.</p>
+        <div class="minifoot">
+          <span class="dd-beats" aria-hidden="true">
+            <span class="dd-beat"></span><span class="dd-beat"></span><span class="dd-beat"></span><span class="dd-beat"></span>
+          </span>
+          <span style="display:flex;gap:7px">
+            <button class="minibtn" id="accPrev" type="button">Back</button>
+            <button class="minibtn go" id="accPlay" type="button">Play</button>
+            <button class="minibtn" id="accNext" type="button">Next</button>
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5 · STAGE 2 ============ -->
+<section class="slide" data-footer="stage 2 · automated quality checks · nothing leaves unverified" data-onshow="journey">
+  <div class="inner">
+    <div class="eyebrow">Stage 2 <span class="dim">· Prepare &amp; prove</span></div>
+    <h2>Automated quality checks</h2>
+
+    <div class="mt14 modetoggle" role="group" aria-label="Before or now">
+      <button class="modebtn" id="jBefore" type="button" aria-pressed="true">Before</button>
+      <button class="modebtn" id="jNow" type="button" aria-pressed="false">Now</button>
+    </div>
+
+    <div id="journey" data-beat="0" data-mode="before">
+      <div class="jzone">
+        <div class="jcallout" id="jCallout"><span class="ptr"></span><span id="jCalloutText"></span></div>
+      </div>
+
+      <!-- ---------- BEFORE: one SAS script, no gates ---------- -->
+      <div class="jtrack" id="jTrackBefore" data-track="before">
+        <div class="jstation old src" data-s="idle">
+          <svg class="ic"><use href="#i-db"/></svg><span class="jt">Source data</span><span class="js">pulled by hand</span>
+        </div>
+        <div class="jlink"><i class="dot"></i><span class="nocheck">no check</span></div>
+        <div class="jstation old sas" data-s="idle">
+          <svg class="ic"><use href="#i-doc"/></svg><span class="jt">One Pipeline script</span><span class="js">read, reshape, write</span>
+        </div>
+        <div class="jlink"><i class="dot"></i><span class="nocheck">no check</span></div>
+        <div class="jstation old outf" data-s="idle">
+          <svg class="ic"><use href="#i-box"/></svg><span class="jt">Output file</span><span class="js">unchecked</span>
+        </div>
+        <div class="jlink"><i class="dot"></i></div>
+        <div class="jstation old manual" data-s="idle">
+          <svg class="ic"><use href="#i-person"/></svg><span class="jt">Someone reads it</span><span class="js">when there&rsquo;s time</span>
+        </div>
+      </div>
+
+      <!-- ---------- NOW: dbt, bracketed by two checks ---------- -->
+      <div class="jtrack" id="jTrackNow" data-track="now">
+        <div class="jstation cp" data-s="idle">
+          <svg class="ic"><use href="#i-flag"/></svg><span class="jt">Checkpoint 1</span><span class="js">what arrived</span>
+        </div>
+        <div class="jlink"><i class="dot"></i></div>
+        <div class="jstation gate" data-s="idle">
+          <span class="jpass">&#10003; passed</span>
+          <svg class="ic"><use href="#i-shield"/></svg><span class="jt">Entry check</span><span class="js">before any work</span>
+        </div>
+        <div class="jlink"><i class="dot"></i></div>
+        <div class="jstation eng" data-s="idle">
+          <svg class="ic"><use href="#i-mag"/></svg><span class="jt">dbt</span><span class="js">the builder</span>
+        </div>
+        <div class="jlink"><i class="dot"></i></div>
+        <div class="jstation gate" data-s="idle">
+          <span class="jpass">&#10003; passed</span>
+          <svg class="ic"><use href="#i-shield"/></svg><span class="jt">Exit check</span><span class="js">before it leaves</span>
+        </div>
+        <div class="jlink"><i class="dot"></i></div>
+        <div class="jstation s3" data-s="idle">
+          <svg class="ic"><use href="#i-cloud"/></svg><span class="jt">S3</span><span class="js">AWS Lake Formation</span>
+        </div>
+      </div>
+
+      <div class="jfoot">
+        <span class="dd-beats" id="jDots" aria-hidden="true"></span>
+        <button class="btn" id="jPrev" type="button">Back</button>
+        <button class="btn green" id="jPlay" type="button">Play</button>
+        <button class="btn" id="jNext" type="button">Next</button>
+      </div>
+
+      <div class="note jnote" id="jNoteBefore"><strong>Nothing on this path checks anything.</strong> If a column changed upstream or a rule was applied wrong, the first thing to find out was whatever consumed it &mdash; a partner file, a dashboard, or a model that trained on it. Usually days later.</div>
+      <div class="note green jnote" id="jNoteNow"><strong>Every delivery clears the same two gates, every run.</strong> Nothing reaches a model, a dashboard or a partner without passing both &mdash; so a bad batch fails loudly here, instead of quietly skewing something downstream.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6 · SCHEMA DRIFT DEMO ============ -->
+<section class="slide" data-footer="what the checks catch · when a source changes without telling us" data-onshow="drift">
+  <div class="inner">
+    <div class="eyebrow">What the checks are actually for</div>
+    <h2>When the source changes and nobody tells us</h2>
+    <p class="small">This is the most common way a delivery quietly goes wrong: someone upstream renames or removes a column. No notice, no warning. Here's what that looks like, and what the entry check does about it.</p>
+
+    <div id="driftDemo" data-beat="0">
+      <div class="dd-stage">
+
+        <div class="dd-table">
+          <div class="dd-table-head">
+            <div class="dd-table-name">Customer02_Table</div>
+            <div class="dd-table-src">the source table &middot; six columns</div>
+          </div>
+          <div class="dd-cols">
+            <div class="dd-col"><span class="dd-col-mark">&middot;</span><span class="dd-col-name">POL_NUM</span></div>
+            <div class="dd-col"><span class="dd-col-mark">&middot;</span><span class="dd-col-name">POL_PK</span></div>
+            <div class="dd-col"><span class="dd-col-mark">&middot;</span><span class="dd-col-name">INSD_PTY_PK</span></div>
+            <div class="dd-col"><span class="dd-col-mark">&middot;</span><span class="dd-col-name">POL_STAT_EFF_DATE</span></div>
+            <div class="dd-col"><span class="dd-col-mark">&middot;</span><span class="dd-col-name">CO_CD</span></div>
+            <div class="dd-col is-old"><span class="dd-col-mark">&middot;</span><span class="dd-col-name">STATE_CD</span></div>
+            <div class="dd-col is-new"><span class="dd-col-mark">+</span><span class="dd-col-name">PROD_CD</span><span class="dd-col-tag">new</span></div>
+          </div>
+        </div>
+
+        <div class="dd-wire" aria-hidden="true">
+          <i class="w-stub"></i>
+          <i class="w-bus"></i>
+          <i class="w-arm w-arm1"></i>
+          <i class="w-arm w-arm2"></i>
+          <b class="h-arm1"></b>
+          <b class="h-arm2"></b>
+          <span class="dd-break">&#10005;</span>
+        </div>
+
+        <div class="dd-pipes">
+          <div class="dd-pipe-slot">
+            <div class="dd-pipe" id="pipe1">
+              <div class="dd-pipe-top">
+                <span class="dd-pipe-name">Delivery 1</span>
+                <span class="dd-pipe-state">Waiting</span>
+              </div>
+              <div class="dd-reads">
+                <em>uses</em>
+                <span class="dd-chip">POL_NUM</span>
+                <span class="dd-chip">POL_PK</span>
+                <span class="dd-chip">CO_CD</span>
+              </div>
+            </div>
+          </div>
+          <div class="dd-pipe-slot">
+            <div class="dd-pipe" id="pipe2">
+              <div class="dd-pipe-top">
+                <span class="dd-pipe-name">Delivery 2</span>
+                <span class="dd-pipe-state">Waiting</span>
+              </div>
+              <div class="dd-reads">
+                <em>uses</em>
+                <span class="dd-chip">POL_NUM</span>
+                <span class="dd-chip">POL_STAT_EFF_DATE</span>
+                <span class="dd-chip dep">STATE_CD</span>
+              </div>
+              <div class="dd-note">
+                Stopped at the entry check — the column it needs isn't there any more. Nothing was built, and nothing went out.
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="dd-foot">
+        <p class="dd-caption" id="ddCaption" role="status" aria-live="polite">
+          The source table arrives with the six columns we were told to expect.
+        </p>
+        <div class="dd-controls">
+          <span class="dd-beats" aria-hidden="true">
+            <span class="dd-beat"></span><span class="dd-beat"></span><span class="dd-beat"></span><span class="dd-beat"></span>
+          </span>
+          <button class="btn" id="ddPrev" type="button">Back</button>
+          <button class="btn green" id="ddPlay" type="button">Play</button>
+          <button class="btn" id="ddNext" type="button">Next</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="note red mt14"><strong>Without that check, this is silent.</strong> The delivery would still build, still produce a file, and still get delivered — with a column of blanks or wrong values in it. Nobody finds out until someone downstream reads the numbers and something doesn't add up.</div>
+  </div>
+</section>
+
+<!-- ============ 7 · STAGE 3 ============ -->
+<section class="slide" data-footer="stage 3 · governed extension · everything downstream inherits the same contract">
+  <div class="inner">
+    <div class="eyebrow">Stage 3 <span class="dim">· Deliver</span></div>
+    <h2>Governed extension</h2>
+    <p class="small">Everything below reads the <strong>same governed data</strong> — same shape, same contract, already checked. Nothing attaches to raw or unverified data, so whoever picks it up already knows what they’re getting.</p>
+
+    <div class="hubwrap" id="hubwrap">
+      <div class="hub">
+        <div class="hub-t">CHECKPOINT 2</div>
+        <div class="hub-s">every finished delivery, already verified</div>
+        <div class="hub-m">AWS Lake Formation &middot; S3</div>
+      </div>
+
+      <i class="conn c-top" data-conn="top"></i><b class="head h-top" data-conn="top"></b>
+      <i class="conn c-left" data-conn="left"></i><b class="head h-left" data-conn="left"></b>
+      <i class="conn c-right" data-conn="right"></i><b class="head h-right" data-conn="right"></b>
+      <i class="conn c-bottom" data-conn="bottom"></i><b class="head h-bottom" data-conn="bottom"></b>
+
+      <button class="spoke s-top" type="button" data-spoke="top" aria-pressed="false">
+        <span class="sp-tag">&#10003; attached</span>
+        <span class="sp-t">TU Scramble</span>
+        <span class="sp-s">the TransUnion delivery file</span>
+      </button>
+      <button class="spoke s-left" type="button" data-spoke="left" aria-pressed="false">
+        <span class="sp-tag">&#10003; attached</span>
+        <span class="sp-t">Dashboards</span>
+        <span class="sp-s">live views for the business</span>
+      </button>
+      <button class="spoke s-right" type="button" data-spoke="right" aria-pressed="false">
+        <span class="sp-tag">&#10003; attached</span>
+        <span class="sp-t">SageMaker</span>
+        <span class="sp-s">model training, on governed data</span>
+      </button>
+      <button class="spoke s-bottom" type="button" data-spoke="bottom" aria-pressed="false">
+        <span class="sp-tag">&#10003; attached</span>
+        <span class="sp-t">All future plans</span>
+        <span class="sp-s">whatever the business asks for next</span>
+      </button>
+    </div>
+
+    <p class="scene-cap" id="hubCap">Four destinations, none of them built into the deliveries. Click one to attach it.</p>
+
+    <div class="mt14" style="display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap">
+      <button class="btn green" id="hubAll" type="button">Attach all four</button>
+      <span class="small">or click any destination above</span>
+    </div>
+
+    <div class="note green mt20"><strong>Flexible because it’s governed, not despite it.</strong> Attach a destination, swap a piece, or re-run any of it — the checkpoints and the contract don’t move, so nobody downstream has to re-derive what a column means or ask whether anyone checked it. A new request becomes a branch off proven data, not a project.</div>
+  </div>
+</section>
+
+<!-- ============ 8 · AUTOMATION ============ -->
+<section class="slide" data-footer="orchestration · three ways in, one audited path through — no side door">
+  <div class="inner">
+    <div class="eyebrow">Orchestration <span class="dim">· Airflow</span></div>
+    <h2>Audited orchestration</h2>
+    <p class="small">Three ways to start a run — and <strong>only one path through</strong>. However it begins, it clears the same checks against the same contract and leaves the same record behind. There is no side door and data always remains audited and governed.</p>
+
+    <div class="orch" id="orch">
+      <div class="trigcol">
+        <div class="trigslot">
+          <button class="trigcard" type="button" data-trig="sched">
+            <svg class="ic"><use href="#i-clock"/></svg>
+            <span><span class="trigt">On a schedule</span><span class="trigs">every night at 02:00</span></span>
+          </button>
+        </div>
+        <div class="trigslot">
+          <button class="trigcard" type="button" data-trig="event">
+            <svg class="ic"><use href="#i-bolt"/></svg>
+            <span><span class="trigt">When data lands</span><span class="trigs">the moment a source updates</span></span>
+          </button>
+        </div>
+        <div class="trigslot">
+          <button class="trigcard" type="button" data-trig="manual">
+            <svg class="ic"><use href="#i-person"/></svg>
+            <span><span class="trigt">On demand</span><span class="trigs">someone hits Run</span></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="trigwire" aria-hidden="true">
+        <i class="st st1" data-stub="sched"></i>
+        <i class="st st2" data-stub="event"></i>
+        <i class="st st3" data-stub="manual"></i>
+        <i class="bus"></i>
+        <i class="arm"></i>
+        <b></b>
+      </div>
+
+      <div class="afpanel">
+        <div class="afhead">
+          <svg class="ic"><use href="#i-bot"/></svg>
+          <span class="afname">AIRFLOW</span>
+          <span class="afrole">every run goes through here</span>
+          <span class="afstatus"><i class="afdot"></i><span id="afState">idle</span></span>
+        </div>
+        <div class="afbody">
+          <div class="afstage" id="af1"><span class="no">STAGE 1</span><span class="t">Collect</span><span class="s">bring the data in</span></div>
+          <div class="aflink" id="afl1"></div>
+          <div class="afstage" id="af2"><span class="no">STAGE 2</span><span class="t">Prepare &amp; prove</span><span class="s">build it, check it twice</span></div>
+          <div class="aflink" id="afl2"></div>
+          <div class="afstage" id="af3"><span class="no">STAGE 3</span><span class="t">Deliver</span><span class="s">send it onward</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="automlog" id="automlog"></div>
+
+    <p class="small mt14" id="automCap">Three ways in, one audited path through. Pick a starting point above.</p>
+  </div>
+</section>
+
+<!-- ============ 9 · STATUS & ROADMAP ============ -->
+<!-- ============ CLOSING SUMMARY ============ -->
+<section class="slide" data-footer="to summarize &#183; modular, governed, traceable, swappable — one dependency">
+  <div class="inner" id="sum">
+    <div class="eyebrow">Where this leaves us</div>
+    <h2>To summarize</h2>
+
+    <div class="sumgrid">
+      <div class="sumitem" style="--s:0">
+        <span class="sumk">Every source arrives the same way</span>
+        <span class="sump">A single standardized extract component covers SQL Server, warehouses, APIs and files.</span>
+      </div>
+      <div class="sumitem" style="--s:1">
+        <span class="sumk">Stages never talk to each other</span>
+        <span class="sump">Only to checkpoints &mdash; which is what keeps every stage modularized and independent.</span>
+      </div>
+      <div class="sumitem" style="--s:2">
+        <span class="sumk">The next source is a function call, not a project</span>
+        <span class="sump">Every job pulls and stores the same way, so scalability is a config entry.</span>
+      </div>
+      <div class="sumitem" style="--s:3">
+        <span class="sumk">Any piece can be swapped for another</span>
+        <span class="sump">The database, the engine, the runtime &mdash; swappable without disturbing the rest.</span>
+      </div>
+      <div class="sumitem" style="--s:4">
+        <span class="sumk">Where it runs is a setting, not a rebuild</span>
+        <span class="sump">Four swaps move it between on-prem and AWS, portable by design.</span>
+      </div>
+      <div class="sumitem" style="--s:5">
+        <span class="sumk">Nothing leaves without being checked</span>
+        <span class="sump">Two automatic checks on every delivery, every run &mdash; governed, not assumed.</span>
+      </div>
+      <div class="sumitem" style="--s:6">
+        <span class="sumk">Any number can be traced back</span>
+        <span class="sump">Lineage to the source column it came from, and to the run that produced it.</span>
+      </div>
+      <div class="sumitem" style="--s:7">
+        <span class="sumk">A run starts three ways and travels one path</span>
+        <span class="sump">On a schedule, on arrival, or on request &mdash; every step audited and recorded.</span>
+      </div>
+      <div class="sumitem" style="--s:8">
+        <span class="sumk">The ML team chooses what it takes</span>
+        <span class="sump">Raw, curated, or registered features. Flexibility on their terms, not ours.</span>
+      </div>
+    </div>
+
+    <div class="sumclose">
+      <span class="sumspine">The only dependency is the contract itself.</span>
+      Three stages, two checkpoints, and nothing else coupled to anything else &mdash; so <strong>a piece can be swapped, a stage can stall, or the whole thing can move</strong>, and the one thing that doesn&rsquo;t move is what each delivery promised to contain.
+    </div>
+  </div>
+</section>
+
+<!-- HIDDEN: delete data-skip below to put this slide back in the deck -->
+<section class="slide" data-skip data-footer="status · 24 of 37 deliveries live · one login pending · the pattern is proven" data-onshow="bar">
+  <div class="inner">
+    <div class="eyebrow">Where things actually stand</div>
+    <h2>Built, waiting, and what's next</h2>
+    <div class="bigbar mt14"><div class="fill" id="barfill"></div><div class="lab">24 of 37 deliveries have a finished, verified Checkpoint 2</div></div>
+
+    <div class="cols mt20">
+      <div class="card pass">
+        <h3 style="color:var(--pass)">Built and running</h3>
+        <ul class="tight">
+          <li>Stage 2 — build, both checks, and delivery — live for <strong>24 deliveries</strong>.</li>
+          <li>Stage 1 collect jobs established, grouped by table so deliveries stop re-pulling the same data.</li>
+          <li>Checkpoint 1 wired so Stage 2 starts on its own the moment data lands.</li>
+          <li>The whole thing runs in a self-contained environment — a new machine can run it without a week of setup.</li>
+        </ul>
+      </div>
+      <div class="grid-2r">
+        <div class="card bad">
+          <h3 style="color:var(--bad)"><svg class="ic sm" style="vertical-align:-3px;color:var(--bad)"><use href="#i-lock"/></svg> Waiting on one thing</h3>
+          <p class="small">The collect jobs are wired and tested but can't pull real data yet — they need their own login to the source system. That's an IT and DBA decision, and it's the same one every future collect job will reuse once it's made.</p>
+        </div>
+        <div class="card">
+          <h3>What's next</h3>
+          <div class="chips">
+            <span class="chip todo">Collect jobs for the remaining deliveries</span>
+            <span class="chip todo">Stage 3, first destination</span>
+            <span class="chip todo">Only pull what changed</span>
+            <span class="chip todo">Move to AWS</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cols mt20">
+      <div>
+        <h3>Only pull what changed</h3>
+        <p class="small mt8">Today every collect job asks the source for a brand-new copy of the whole table, every run — including the rows nobody touched. The next step is to ask "what changed since yesterday?" and bring back only that. Less to move, faster to finish, and a shape change is far easier to spot in a small daily batch than buried in a fresh multi-million-row copy.</p>
+        <div class="mt14">
+          <div class="rowlabel">Today &middot; every run</div>
+          <div class="bigbar"><div class="fill legacy" style="width:100%"></div><div class="lab">all 7 records moved</div></div>
+        </div>
+        <div class="mt14">
+          <div class="rowlabel">Next &middot; only what changed</div>
+          <div class="bigbar"><div class="fill legacy" style="width:28.5%;background:var(--pass)"></div><div class="lab">2 of 7 records moved</div></div>
+        </div>
+        <p class="small mt8">A simplified example — the gap only widens as tables grow into the millions of rows.</p>
+      </div>
+      <div>
+        <h3>And it can move to AWS</h3>
+        <p class="small mt8">Everything was chosen so the move to the cloud is a swap, not a rebuild. What carries over untouched is the part that took the longest to get right — the delivery logic itself.</p>
+        <table class="porttable">
+          <thead><tr><th>Piece</th><th>Moving to AWS means</th></tr></thead>
+          <tbody>
+            <tr><td>The scheduler</td><td><span class="keeps">Carries over</span> — Amazon hosts the same Airflow.</td></tr>
+            <tr><td>The delivery logic</td><td><span class="keeps">Carries over</span> — the same steps, pointed at a different database.</td></tr>
+            <tr><td>The checks</td><td><span class="keeps">Carries over</span> — the same lists, the same inspector.</td></tr>
+            <tr><td>Where checkpoints rest</td><td><span class="rework">Real work</span> — a cloud database needs its own loading step.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <p class="small mt14"><strong>The pattern is proven; the coverage isn't finished.</strong> Every remaining delivery repeats a shape that already works — the open items are turning the crank, and one login decision that isn't mine to make.</p>
+  </div>
+</section>
+
+<div class="overview" id="overview" role="dialog" aria-modal="true" aria-label="Slide index">
+  <div class="ovpanel">
+    <div class="eyebrow">Slide index <span class="dim">· Esc to close</span></div>
+    <div class="ovgrid" id="ovgrid"></div>
+  </div>
+</div>
+
+<div class="footerbar">
+  <span class="crumb" id="crumb"></span>
+  <span class="nav">
+    <button class="navbtn" id="ovbtn" aria-label="Slide index" title="Slide index (Esc)">&#9776;</button>
+    <button class="navbtn" id="prev" aria-label="Previous slide">&larr;</button>
+    <span class="counter" id="counter"></span>
+    <button class="navbtn" id="next" aria-label="Next slide">&rarr;</button>
+  </span>
+</div>
+
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide:not([data-skip])'));
+  var idx = 0;
+  var progress = document.getElementById('progress');
+  var counter = document.getElementById('counter');
+  var crumb = document.getElementById('crumb');
+  var overview = document.getElementById('overview');
+  var ovgrid = document.getElementById('ovgrid');
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* per-slide "on show" hooks, registered by name via data-onshow */
+  var ONSHOW = {};
+
+  function show(i){
+    idx = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function(s, j){ s.classList.toggle('active', j === idx); });
+    var active = slides[idx];
+    active.scrollTop = 0;
+    progress.style.width = ((idx + 1) / slides.length * 100) + '%';
+    counter.textContent = (idx + 1) + ' / ' + slides.length;
+    crumb.textContent = active.getAttribute('data-footer') || '';
+    if (history.replaceState) history.replaceState(null, '', '#s' + (idx + 1));
+    var hook = active.getAttribute('data-onshow');
+    if (hook && ONSHOW[hook]) ONSHOW[hook]();
+  }
+  document.getElementById('next').addEventListener('click', function(){ show(idx + 1); });
+  document.getElementById('prev').addEventListener('click', function(){ show(idx - 1); });
+
+  function activate(el, fn){
+    el.addEventListener('click', fn);
+    el.addEventListener('keydown', function(e){
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); fn(); }
+    });
+  }
+
+  slides.forEach(function(s, j){
+    var h = s.querySelector('h1, h2');
+    var b = document.createElement('button');
+    b.className = 'ovitem';
+    b.innerHTML = '<span class="no">' + String(j + 1).padStart(2, '0') + '</span><span>' +
+      (h ? h.textContent.replace(/\s+/g, ' ').trim() : '') + '</span>';
+    b.addEventListener('click', function(){ closeOv(); show(j); });
+    ovgrid.appendChild(b);
+  });
+  function openOv(){
+    overview.classList.add('open');
+    Array.prototype.forEach.call(ovgrid.children, function(el, j){ el.classList.toggle('here', j === idx); });
+    var here = ovgrid.children[idx]; if (here) here.focus();
+  }
+  function closeOv(){ overview.classList.remove('open'); }
+  function toggleOv(){ overview.classList.contains('open') ? closeOv() : openOv(); }
+  document.getElementById('ovbtn').addEventListener('click', toggleOv);
+  overview.addEventListener('click', function(e){ if (e.target === overview) closeOv(); });
+
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') { e.preventDefault(); toggleOv(); return; }
+    if (overview.classList.contains('open')) return;
+    var onWidget = e.target.closest && e.target.closest('button, [role="button"], a, input');
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && !onWidget)) { e.preventDefault(); show(idx + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(idx - 1); }
+    else if (e.key === 'Home' && !onWidget) { show(0); }
+    else if (e.key === 'End' && !onWidget) { show(slides.length - 1); }
+  });
+  var tx = null;
+  document.addEventListener('touchstart', function(e){ tx = e.changedTouches[0].clientX; }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    if (tx === null) return;
+    var dx = e.changedTouches[0].clientX - tx;
+    if (Math.abs(dx) > 60 && !overview.classList.contains('open')) show(idx + (dx < 0 ? 1 : -1));
+    tx = null;
+  }, {passive:true});
+
+  /* ---------- slide 1: the hero ---------- */
+  (function(){
+    var hero   = document.getElementById('hero');
+    var flow   = document.getElementById('heroFlow');
+    var answer = document.getElementById('heroAnswer');
+    var chips  = hero.querySelectorAll('.qchip');
+    var A = {
+      none:   'Three questions this design exists to answer. Pick one and watch what moves.',
+      source: '<strong>The checkpoint holds it.</strong> A column that changed upstream is caught right there — before anything downstream is built on it. You find out in minutes, not when someone queries the numbers.',
+      break:  '<strong>Only what sits behind it waits.</strong> Stages never talk to each other, only to checkpoints — so one stalled piece can\u2019t drag the rest down. Everything already fed by a checkpoint keeps running.',
+      new:    '<strong>It attaches to a checkpoint that already exists.</strong> A new request reads data that is already built and already proven, so it\u2019s a new branch — not a new pipeline, and not a new project.'
+    };
+    var cur = 'none';
+
+    function ask(q){
+      cur = (cur === q) ? 'none' : q;              /* click again to clear */
+      flow.setAttribute('data-q', cur);
+      Array.prototype.forEach.call(chips, function(c){
+        c.setAttribute('aria-pressed', c.getAttribute('data-q') === cur ? 'true' : 'false');
+      });
+      answer.style.opacity = '0';
+      setTimeout(function(){
+        answer.innerHTML = A[cur];
+        answer.style.opacity = '1';
+      }, reduced ? 0 : 150);
+    }
+    Array.prototype.forEach.call(chips, function(c){
+      c.addEventListener('click', function(){ ask(c.getAttribute('data-q')); });
+    });
+
+    /* Once the entrance has played, drop the keyframes so the question states
+       can transition. Purely cosmetic — if it never runs the hero stays visible. */
+    var t = null;
+    ONSHOW.hero = function(){
+      if (hero.classList.contains('built')) return;
+      clearTimeout(t);
+      t = setTimeout(function(){ hero.classList.add('built'); }, reduced ? 60 : 3300);
+    };
+  })();
+
+  /* ---------- slide 3: on-prem vs cloud swap ---------- */
+  (function(){
+    var root  = document.getElementById('port');
+    var bOn   = document.getElementById('portOn');
+    var bAws  = document.getElementById('portAws');
+    var go    = document.getElementById('portGo');
+    var count = document.getElementById('portCount');
+    var swaps = root.querySelectorAll('.swapped, .collapses');
+    var timers = [];
+
+    function say(txt){
+      count.style.opacity = '0';
+      setTimeout(function(){ count.innerHTML = txt; count.style.opacity = '1'; }, reduced ? 0 : 130);
+    }
+    function setMode(m, stagger){
+      timers.forEach(clearTimeout); timers = [];
+      root.setAttribute('data-mode', m);
+      bOn.setAttribute('aria-pressed', m === 'onprem');
+      bAws.setAttribute('aria-pressed', m === 'aws');
+      go.textContent = m === 'aws' ? 'Back to on-prem' : 'Move it to AWS';
+      if (m === 'onprem') {
+        Array.prototype.forEach.call(swaps, function(s){ s.style.transitionDelay = ''; });
+        say('Four things swap. Nothing else is touched.');
+        return;
+      }
+      /* stagger the swaps so the room sees each one move, one at a time */
+      Array.prototype.forEach.call(swaps, function(s, i){
+        s.style.transitionDelay = stagger && !reduced ? (i * 0.34) + 's' : '';
+      });
+      var t = stagger && !reduced ? swaps.length * 340 : 0;
+      timers.push(setTimeout(function(){
+        say('<strong>Four swaps, zero rewrites.</strong> Every one of them is a change of path and profile — configuration, not code.');
+      }, t));
+    }
+    bOn.addEventListener('click',  function(){ setMode('onprem', false); });
+    bAws.addEventListener('click', function(){ setMode('aws', true); });
+    go.addEventListener('click',   function(){
+      setMode(root.getAttribute('data-mode') === 'aws' ? 'onprem' : 'aws', true);
+    });
+  })();
+
+  /* ---------- slide 4: fan-out toggle ---------- */
+  var fanout = document.getElementById('fanout');
+  var fanCap = document.getElementById('fanCap');
+  var fanBefore = document.getElementById('fanBefore');
+  var fanNow = document.getElementById('fanNow');
+  var FAN_CAP = {
+    before: 'Three deliveries, three separate extracts — <strong>the same table pulled three times</strong>, on three different days, by three different people. Three chances for the numbers to disagree.',
+    now: 'One job pulls it once into Checkpoint 1. <strong>All three deliveries read the same verified copy</strong> — and a fourth delivery needing that table costs nothing extra.'
+  };
+  function setFan(mode){
+    fanout.setAttribute('data-mode', mode);
+    fanBefore.setAttribute('aria-pressed', mode === 'before');
+    fanNow.setAttribute('aria-pressed', mode === 'now');
+    fanCap.style.opacity = '0';
+    setTimeout(function(){
+      fanCap.innerHTML = FAN_CAP[mode];
+      fanCap.style.opacity = '1';
+    }, reduced ? 0 : 150);
+  }
+  fanBefore.addEventListener('click', function(){ setFan('before'); });
+  fanNow.addEventListener('click', function(){ setFan('now'); });
+
+  /* ---------- slide 4: the Accidents sequence ---------- */
+  (function(){
+    var root  = document.getElementById('accDemo');
+    var cap   = document.getElementById('accCap');
+    var dots  = root.querySelectorAll('.dd-beat');
+    var bPrev = document.getElementById('accPrev');
+    var bNext = document.getElementById('accNext');
+    var bPlay = document.getElementById('accPlay');
+
+    var NODES = ['d-sec1','d-cp1','d-sec2a','d-sec2b'];
+    var STATES = [
+      ['idle','idle','ok',  'ok'],
+      ['wait','idle','ok',  'ok'],
+      ['wait','off', 'ok',  'ok'],
+      ['wait','off', 'off', 'ok'],
+      ['wait','off', 'off', 'hi']
+    ];
+    var LINES = [
+      'The Accidents collect jobs are wired end to end and tested.',
+      'One thing is left \u2014 a login for the source system. That decision is IT\u2019s, not ours.',
+      'So Checkpoint 1 for Accidents hasn\u2019t filled yet.',
+      'Those 4 deliveries wait. They can\u2019t start until it does.',
+      '<strong>And nothing else notices.</strong> The other 24 deliveries keep running, completely untouched.'
+    ];
+    var HOLD = [2000, 2600, 2400, 2600, 0];
+    var LAST = LINES.length - 1;
+    var beat = 0, timer = null;
+
+    function render(){
+      root.setAttribute('data-beat', beat);
+      STATES[beat].forEach(function(s, i){
+        document.getElementById(NODES[i]).setAttribute('data-s', s);
+      });
+      document.getElementById('d-a1').classList.toggle('off', beat >= 1);
+      document.getElementById('d-a2').classList.toggle('off', beat >= 2);
+      cap.style.opacity = '0';
+      setTimeout(function(){ cap.innerHTML = LINES[beat]; cap.style.opacity = '1'; }, reduced ? 0 : 140);
+      Array.prototype.forEach.call(dots, function(d, i){ d.classList.toggle('on', i < beat); });
+      bPrev.disabled = beat === 0;
+      bNext.disabled = beat === LAST;
+      if (!timer) bPlay.textContent = beat >= LAST ? 'Replay' : 'Play';
+    }
+    function goTo(n){ beat = Math.max(0, Math.min(LAST, n)); render(); }
+    function step(){
+      if (beat >= LAST) { pause(); return; }
+      goTo(beat + 1);
+      timer = setTimeout(step, HOLD[beat]);
+    }
+    function play(){
+      if (timer) return;
+      if (beat >= LAST) goTo(0);
+      bPlay.textContent = 'Pause';
+      timer = setTimeout(step, HOLD[beat]);
+    }
+    function pause(){
+      clearTimeout(timer); timer = null;
+      bPlay.textContent = beat >= LAST ? 'Replay' : 'Play';
+    }
+    bNext.addEventListener('click', function(){ pause(); goTo(beat + 1); });
+    bPrev.addEventListener('click', function(){ pause(); goTo(beat - 1); });
+    bPlay.addEventListener('click', function(){ timer ? pause() : play(); });
+    render();
+  })();
+
+  /* ---------- slide 5: the journey (two modes) ---------- */
+  (function(){
+    var root     = document.getElementById('journey');
+    var callout  = document.getElementById('jCallout');
+    var calloutT = document.getElementById('jCalloutText');
+    var ptr      = callout.querySelector('.ptr');
+    var dotsWrap = document.getElementById('jDots');
+    var bPrev = document.getElementById('jPrev');
+    var bNext = document.getElementById('jNext');
+    var bPlay = document.getElementById('jPlay');
+    var mBefore = document.getElementById('jBefore');
+    var mNow    = document.getElementById('jNow');
+
+    var MODES = {
+      before: {
+        track: document.getElementById('jTrackBefore'),
+        note:  document.getElementById('jNoteBefore'),
+        lines: [
+          'Data pulled by hand, from someone\u2019s own machine.',
+          '<b>One Pipeline script</b> did all of it \u2014 read, reshape, write \u2014 in a single long file. Change one line and there was no easy way to know what else moved.',
+          'An output file. Nothing has checked it.',
+          'Someone reads it over, when there\u2019s time. That was the whole safety net.'
+        ],
+        hold: [2400, 4000, 2600, 0]
+      },
+      now: {
+        track: document.getElementById('jTrackNow'),
+        note:  document.getElementById('jNoteNow'),
+        lines: [
+          'A raw copy lands here from Stage 1.',
+          '<b>Entry check.</b> Is every column we expect present, and named correctly?',
+          '<b>dbt is the builder.</b> It reshapes what arrived into what the delivery needs \u2014 in small, readable steps rather than one long script.',
+          '<b>Exit check.</b> Does this agree with the data we already hold, and does it follow our business rules?',
+          'Stored in S3, verified \u2014 and a record is filed either way, pass or fail.'
+        ],
+        hold: [2300, 3100, 3800, 3400, 0]
+      }
+    };
+
+    var mode = 'before', beat = 0, timer = null, started = false;
+    function M(){ return MODES[mode]; }
+    function last(){ return M().lines.length - 1; }
+
+    function buildDots(){
+      dotsWrap.innerHTML = '';
+      for (var i = 0; i < last(); i++) {
+        var s = document.createElement('span');
+        s.className = 'dd-beat';
+        dotsWrap.appendChild(s);
+      }
+    }
+
+    function place(el){
+      var tw = M().track.getBoundingClientRect(), sr = el.getBoundingClientRect();
+      if (!tw.width) return;
+      var centre = sr.left + sr.width / 2 - tw.left;
+      var cw = callout.offsetWidth;
+      var left = Math.max(0, Math.min(tw.width - cw, centre - cw / 2));
+      callout.style.left = left + 'px';
+      ptr.style.left = (centre - left) + 'px';
+    }
+
+    function render(){
+      var st = M().track.querySelectorAll('.jstation');
+      var lk = M().track.querySelectorAll('.jlink');
+      root.setAttribute('data-beat', beat);
+      Array.prototype.forEach.call(st, function(s, i){
+        s.setAttribute('data-s', i < beat ? 'done' : (i === beat ? 'active' : 'idle'));
+      });
+      Array.prototype.forEach.call(lk, function(l, i){ l.classList.toggle('done', i < beat); });
+      calloutT.innerHTML = M().lines[beat];
+      callout.classList.add('on');
+      place(st[beat]);
+      Array.prototype.forEach.call(dotsWrap.children, function(d, i){ d.classList.toggle('on', i < beat); });
+      M().note.classList.toggle('on', beat === last());
+      bPrev.disabled = beat === 0;
+      bNext.disabled = beat === last();
+      if (!timer) bPlay.textContent = beat >= last() ? 'Replay' : 'Play';
+    }
+
+    function goTo(n, animate){
+      var prev = beat;
+      beat = Math.max(0, Math.min(last(), n));
+      render();
+      if (animate && beat === prev + 1 && !reduced) {
+        var l = M().track.querySelectorAll('.jlink')[beat - 1];
+        l.classList.remove('flow');
+        void l.offsetWidth;
+        l.classList.add('flow');
+      }
+    }
+    function step(){
+      if (beat >= last()) { pause(); return; }
+      goTo(beat + 1, true);
+      timer = setTimeout(step, M().hold[beat]);
+    }
+    function play(){
+      if (timer) return;
+      if (beat >= last()) goTo(0);
+      bPlay.textContent = 'Pause';
+      timer = setTimeout(step, M().hold[beat]);
+    }
+    function pause(){
+      clearTimeout(timer); timer = null;
+      bPlay.textContent = beat >= last() ? 'Replay' : 'Play';
+    }
+
+    function setMode(m, autoplay){
+      pause();
+      MODES[mode].note.classList.remove('on');
+      mode = m;
+      root.setAttribute('data-mode', m);
+      mBefore.setAttribute('aria-pressed', m === 'before');
+      mNow.setAttribute('aria-pressed', m === 'now');
+      beat = 0;
+      buildDots();
+      render();
+      if (autoplay) setTimeout(play, 260);
+    }
+
+    bNext.addEventListener('click', function(){ pause(); goTo(beat + 1, true); });
+    bPrev.addEventListener('click', function(){ pause(); goTo(beat - 1); });
+    bPlay.addEventListener('click', function(){ timer ? pause() : play(); });
+    mBefore.addEventListener('click', function(){ if (mode !== 'before') setMode('before', true); });
+    mNow.addEventListener('click', function(){ if (mode !== 'now') setMode('now', true); });
+    window.addEventListener('resize', function(){
+      place(M().track.querySelectorAll('.jstation')[beat]);
+    });
+
+    buildDots();
+    render();
+    ONSHOW.journey = function(){
+      place(M().track.querySelectorAll('.jstation')[beat]);
+      if (started) return;
+      started = true;
+      setTimeout(play, 500);
+    };
+  })();
+
+  /* ---------- slide 6: schema drift demo ---------- */
+  (function(){
+    var root    = document.getElementById('driftDemo');
+    var caption = document.getElementById('ddCaption');
+    var dots    = root.querySelectorAll('.dd-beat');
+    var btnPrev = document.getElementById('ddPrev');
+    var btnNext = document.getElementById('ddNext');
+    var btnPlay = document.getElementById('ddPlay');
+
+    var LINES = [
+      'The source table arrives with the six columns we were told to expect.',
+      'Two deliveries read it. Each one needs a different handful of those columns.',
+      'Both clear the entry check and build. <i>Successful</i> &middot; <i>Successful</i>.',
+      'Then the source changes. <b>STATE_CD</b> is gone and <b>PROD_CD</b> has appeared in its place \u2014 no notice, no warning.',
+      'Delivery 1 never used STATE_CD, so it runs as normal. Delivery 2 <s>stops at the entry check</s> \u2014 before it builds, before it delivers, before a single wrong number reaches anyone.'
+    ];
+    var STATES = [
+      ['idle','idle'], ['queued','queued'],
+      ['pass','pass'], ['running','running'], ['pass','fail']
+    ];
+    var LABELS = {idle:'Waiting', queued:'Queued', running:'Running', pass:'Successful', fail:'Stopped'};
+    var HOLD = [2200, 3000, 2700, 3200, 0];
+    var LAST = LINES.length - 1;
+
+    var cards = [document.getElementById('pipe1'), document.getElementById('pipe2')];
+    var states = [cards[0].querySelector('.dd-pipe-state'), cards[1].querySelector('.dd-pipe-state')];
+    var beat = 0, timer = null, started = false;
+
+    function render(){
+      root.setAttribute('data-beat', beat);
+      caption.style.opacity = '0';
+      setTimeout(function(){
+        caption.innerHTML = LINES[beat];
+        caption.style.opacity = '1';
+      }, reduced ? 0 : 150);
+      STATES[beat].forEach(function(s, i){
+        cards[i].setAttribute('data-state', s);
+        states[i].textContent = LABELS[s];
+      });
+      Array.prototype.forEach.call(dots, function(d, i){ d.classList.toggle('on', i < beat); });
+      btnPrev.disabled = beat === 0;
+      btnNext.disabled = beat === LAST;
+      if (!timer) btnPlay.textContent = beat >= LAST ? 'Replay' : 'Play';
+    }
+    function goTo(n){ beat = Math.max(0, Math.min(LAST, n)); render(); }
+    function step(){
+      if (beat >= LAST) { pause(); return; }
+      goTo(beat + 1);
+      timer = setTimeout(step, HOLD[beat]);
+    }
+    function play(){
+      if (timer) return;
+      if (beat >= LAST) goTo(0);
+      btnPlay.textContent = 'Pause';
+      timer = setTimeout(step, HOLD[beat]);
+    }
+    function pause(){
+      clearTimeout(timer); timer = null;
+      btnPlay.textContent = beat >= LAST ? 'Replay' : 'Play';
+    }
+    btnNext.addEventListener('click', function(){ pause(); goTo(beat + 1); });
+    btnPrev.addEventListener('click', function(){ pause(); goTo(beat - 1); });
+    btnPlay.addEventListener('click', function(){ timer ? pause() : play(); });
+
+    render();
+
+    ONSHOW.drift = function(){
+      if (started) return;
+      started = true;
+      setTimeout(play, 400);
+    };
+  })();
+
+  /* ---------- slide 7: choose a destination ---------- */
+  var spokes = document.querySelectorAll('[data-spoke]');
+  var hubCap = document.getElementById('hubCap');
+  var hubAll = document.getElementById('hubAll');
+
+  function connFor(key){
+    return document.querySelectorAll('.conn[data-conn="' + key + '"], .head[data-conn="' + key + '"]');
+  }
+  function updateHubCap(){
+    var on = 0;
+    Array.prototype.forEach.call(spokes, function(s){ if (s.classList.contains('on')) on += 1; });
+    var txt;
+    if (on === 0)      txt = 'Four destinations, none of them built into the deliveries. Click one to attach it.';
+    else if (on === 4) txt = '<strong>All four attached \u2014 and Stages 1 and 2 never changed.</strong> Each reads the same governed data, in the same shape, with the same guarantees behind it.';
+    else               txt = '<strong>' + on + ' of 4 attached.</strong> Each is its own small job reading only Checkpoint 2 \u2014 attaching one never touches the others, or the deliveries upstream.';
+    hubCap.style.opacity = '0';
+    setTimeout(function(){ hubCap.innerHTML = txt; hubCap.style.opacity = '1'; }, reduced ? 0 : 140);
+    hubAll.textContent = on === 4 ? 'Start over' : 'Attach all four';
+  }
+  function setSpoke(el, on){
+    el.classList.toggle('on', on);
+    el.setAttribute('aria-pressed', on ? 'true' : 'false');
+    Array.prototype.forEach.call(connFor(el.getAttribute('data-spoke')), function(c){
+      c.classList.toggle('on', on);
+    });
+  }
+  Array.prototype.forEach.call(spokes, function(s){
+    s.addEventListener('click', function(){
+      setSpoke(s, !s.classList.contains('on'));
+      updateHubCap();
+    });
+  });
+  var hubTimers = [];
+  hubAll.addEventListener('click', function(){
+    hubTimers.forEach(function(t){ clearTimeout(t); });
+    hubTimers = [];
+    var allOn = Array.prototype.every.call(spokes, function(s){ return s.classList.contains('on'); });
+    if (allOn) {
+      Array.prototype.forEach.call(spokes, function(s){ setSpoke(s, false); });
+      updateHubCap();
+      return;
+    }
+    var order = ['top','right','bottom','left'], t = 0;
+    order.forEach(function(key){
+      hubTimers.push(setTimeout(function(){
+        var el = document.querySelector('[data-spoke="' + key + '"]');
+        setSpoke(el, true);
+        updateHubCap();
+      }, t));
+      t += reduced ? 90 : 620;
+    });
+  });
+
+  /* ---------- slide 8: Airflow orchestration ---------- */
+  (function(){
+    var orch    = document.getElementById('orch');
+    var logEl   = document.getElementById('automlog');
+    var capEl   = document.getElementById('automCap');
+    var stateEl = document.getElementById('afState');
+    var cards   = document.querySelectorAll('[data-trig]');
+    var stubs   = document.querySelectorAll('[data-stub]');
+    var stages  = [document.getElementById('af1'), document.getElementById('af2'), document.getElementById('af3')];
+    var linksEl = [document.getElementById('afl1'), document.getElementById('afl2')];
+
+    var OPENING = {
+      sched:  '02:00 \u2014 Airflow starts the run on schedule',
+      event:  'New data detected at the source \u2014 Airflow starts the run',
+      manual: 'Someone hits Run \u2014 Airflow starts the run'
+    };
+    var STEPS = [
+      {stage:0,             log:'Stage 1 collecting \u2014 Airflow watching the task'},
+      {                     log:'Checkpoint 1 filled \u2014 Airflow raises the flag'},
+      {stage:1, link:0,     log:'Airflow starts Stage 2 automatically \u2014 nobody triggered it', cls:'g'},
+      {                     log:'entry check passed  \u2192  dbt built it  \u2192  exit check passed'},
+      {                     log:'Checkpoint 2 filled \u2014 verified against the delivery contract'},
+      {stage:2, link:1,     log:'Airflow notifies Stage 3 \u2014 ready whenever they are', cls:'g'},
+      {                     log:'Run complete \u2014 every step timed, logged, and re-runnable from where it stopped.', cls:'g'}
+    ];
+
+    var timers = [];
+    function reset(){
+      timers.forEach(clearTimeout); timers = [];
+      orch.classList.remove('armed','running');
+      Array.prototype.forEach.call(cards, function(c){ c.classList.remove('on'); });
+      Array.prototype.forEach.call(stubs, function(s){ s.classList.remove('lit'); });
+      stages.forEach(function(s){ s.classList.remove('on'); });
+      linksEl.forEach(function(l){ l.classList.remove('on'); });
+      logEl.innerHTML = '';
+      stateEl.textContent = 'idle';
+    }
+    function write(text, cls){
+      var ln = document.createElement('div');
+      ln.className = 'ln' + (cls ? ' ' + cls : '');
+      ln.textContent = '> ' + text;
+      logEl.appendChild(ln);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+    function run(kind){
+      reset();
+      document.querySelector('[data-trig="' + kind + '"]').classList.add('on');
+      document.querySelector('[data-stub="' + kind + '"]').classList.add('lit');
+      orch.classList.add('armed', 'running');
+      stateEl.textContent = 'running';
+      capEl.textContent = 'Airflow is running it. Nobody is watching the steps.';
+      write(OPENING[kind]);
+
+      var t = reduced ? 140 : 900;
+      STEPS.forEach(function(step){
+        timers.push(setTimeout(function(){
+          if (step.link !== undefined) linksEl[step.link].classList.add('on');
+          if (step.stage !== undefined) stages[step.stage].classList.add('on');
+          write(step.log, step.cls);
+        }, t));
+        t += reduced ? 120 : 1350;
+      });
+      timers.push(setTimeout(function(){
+        orch.classList.remove('running');
+        stateEl.textContent = 'done';
+        capEl.innerHTML = '<strong>Same path, whichever way it started.</strong> So when an upstream source changes, the answer isn\u2019t a one-off script \u2014 it\u2019s a run through this, which means it gets checked, recorded and reproducible like every other run.';
+      }, t));
+    }
+    Array.prototype.forEach.call(cards, function(c){
+      c.addEventListener('click', function(){ run(c.getAttribute('data-trig')); });
+    });
+  })();
+
+  /* ---------- slide 2: enhancements, and what each unlocks ---------- */
+  (function(){
+    var wrap  = document.getElementById('enh');
+    var cards = wrap.querySelectorAll('.ecard');
+    var cap   = document.getElementById('enhCap');
+    var all   = document.getElementById('enhAll');
+    var timers = [];
+
+    function count(){
+      var n = 0;
+      Array.prototype.forEach.call(cards, function(c){ if (c.classList.contains('ml')) n += 1; });
+      return n;
+    }
+    function refresh(){
+      var n = count(), txt;
+      if (n === 0)      txt = 'Click any one \u2014 or flip them all at once.';
+      else if (n === 8) txt = '<strong>Every one of these lands on the modeling side.</strong> That\u2019s the point of the rebuild.';
+      else              txt = '<strong>' + n + ' of 8.</strong> Keep going.';
+      cap.style.opacity = '0';
+      setTimeout(function(){ cap.innerHTML = txt; cap.style.opacity = '1'; }, reduced ? 0 : 130);
+      all.textContent = n === 8 ? 'Back to the platform view' : 'What this means for ML/AI';
+    }
+    function setCard(c, on){
+      c.classList.toggle('ml', on);
+      c.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    Array.prototype.forEach.call(cards, function(c){
+      c.addEventListener('click', function(){
+        setCard(c, !c.classList.contains('ml'));
+        refresh();
+      });
+    });
+    all.addEventListener('click', function(){
+      timers.forEach(clearTimeout); timers = [];
+      if (count() === 8) {
+        Array.prototype.forEach.call(cards, function(c){ setCard(c, false); });
+        refresh();
+        return;
+      }
+      var t = 0;
+      Array.prototype.forEach.call(cards, function(c){
+        timers.push(setTimeout(function(){ setCard(c, true); refresh(); }, t));
+        t += reduced ? 60 : 320;
+      });
+    });
+
+    /* let the entrance finish, then hand over to transitions */
+    var s = null;
+    ONSHOW.enh = function(){
+      if (wrap.classList.contains('settled')) return;
+      clearTimeout(s);
+      s = setTimeout(function(){ wrap.classList.add('settled'); }, reduced ? 60 : 1700);
+    };
+  })();
+
+  /* ---------- slide 9: status bar ---------- */
+  ONSHOW.bar = function(){
+    var fill = document.getElementById('barfill');
+    fill.style.width = '0';
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){ fill.style.width = (24 / 37 * 100) + '%'; });
+    });
+  };
+
+  var m = location.hash.match(/^#s(\d+)$/);
+  show(m ? parseInt(m[1], 10) - 1 : 0);
+})();
+</script>
+</body>
+</html>
